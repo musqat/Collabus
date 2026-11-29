@@ -67,6 +67,10 @@ public class TodoServiceImpl implements TodoService {
 
         // 담당자 미지정 시 생성자를 담당자로 지정
         Long assigneeId = dto.getAssigneeId() != null ? dto.getAssigneeId() : creatorId;
+        // 따로 정한 담당자는 Task 참여자만
+        if (!assigneeId.equals(creatorId)) {
+            participantUtil.validateTaskParticipant(task.getId(), assigneeId);
+        }
         User assignee = finder.findUserById(assigneeId);
         Todo todo = todoMapper.mapToEntity(dto, task, assignee);
         Todo savedTodo = todoRepository.save(todo);
@@ -136,7 +140,7 @@ public class TodoServiceImpl implements TodoService {
         try {
             return TodoStatus.valueOf(status);
         } catch (IllegalArgumentException e) {
-            // 잘못된 쿼리 파라미터는 500이 아니라 400으로 응답해야 한다
+            // 잘못된 쿼리 파라미터는 500 대신 400 응답
             throw new BusinessException(TodoResponse.INVALID_STATUS);
         }
     }

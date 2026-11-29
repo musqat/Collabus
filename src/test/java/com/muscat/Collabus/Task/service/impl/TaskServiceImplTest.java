@@ -32,6 +32,7 @@ import com.muscat.Collabus.common.dto.PageResponseDto;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.enums.response.CommonResponse;
 import com.muscat.Collabus.common.util.EntityFinderUtil;
+import com.muscat.Collabus.common.util.ParticipantUtil;
 import com.muscat.Collabus.common.util.TaskAuthorityUtil;
 import com.muscat.Collabus.enums.role.SystemRole;
 import com.muscat.Collabus.enums.role.TaskRole;
@@ -97,6 +98,9 @@ class TaskServiceImplTest {
 
     @Mock
     private TodoFileRepository todoFileRepository;
+
+    @Mock
+    private ParticipantUtil participantUtil;
 
     @Mock
     private NotificationService notificationService;

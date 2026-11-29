@@ -466,4 +466,69 @@ class TaskPermissionIntegrationTest {
     assertThat(todoFileRepository.findById(file.getId()).orElseThrow().getOriginalName())
         .isEqualTo("note.txt");
   }
+
+  private String taskBody(String extra) {
+    return """
+        {"workspaceId":%d,"title":"새 Task","dueDate":"%s"%s}
+        """.formatted(workspace.getId(), LocalDate.now().plusDays(10), extra);
+  }
+
+  @ParameterizedTest(name = "Task 매니저를 {0} 로 정하면 {1}")
+  @CsvSource({
+      "MEMBER, 200",
+      "OUTSIDER, 403",
+  })
+  @DisplayName("Task 매니저는 워크스페이스 멤버만 될 수 있다")
+  void createTaskManagerMustBeMember(Actor manager, int expectedStatus) throws Exception {
+    mockMvc.perform(post("/api/tasks")
+            .header("Authorization", bearer(Actor.MASTER))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(taskBody(",\"managerId\":" + users.get(manager).getId())))
+        .andExpect(status().is(expectedStatus));
+  }
+
+  @ParameterizedTest(name = "Task 를 만들며 {0} 를 멤버로 넣으면 {1}")
+  @CsvSource({
+      "MEMBER, 200",
+      "OUTSIDER, 403",
+  })
+  @DisplayName("Task 를 만들 때 넣는 멤버도 워크스페이스 멤버여야 한다")
+  void createTaskMembersMustBeMembers(Actor member, int expectedStatus) throws Exception {
+    mockMvc.perform(post("/api/tasks")
+            .header("Authorization", bearer(Actor.MASTER))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(taskBody(",\"memberIds\":[" + users.get(member).getId() + "]")))
+        .andExpect(status().is(expectedStatus));
+  }
+
+  @ParameterizedTest(name = "Task 에 {0} 를 추가하면 {1}")
+  @CsvSource({
+      "MEMBER, 200",
+      "OUTSIDER, 403",
+  })
+  @DisplayName("Task 에 추가하는 사람은 워크스페이스 멤버여야 한다")
+  void assignUserMustBeMember(Actor target, int expectedStatus) throws Exception {
+    mockMvc.perform(post("/api/tasks/" + task.getId() + "/members")
+            .header("Authorization", bearer(Actor.MASTER))
+            .param("targetUserId", String.valueOf(users.get(target).getId())))
+        .andExpect(status().is(expectedStatus));
+  }
+
+  @ParameterizedTest(name = "Todo 담당자를 {0} 로 정하면 {1}")
+  @CsvSource({
+      "PARTICIPANT, 200",
+      "MEMBER, 403",
+      "OUTSIDER, 403",
+  })
+  @DisplayName("Todo 담당자는 Task 참여자만 될 수 있다")
+  void createTodoAssigneeMustBeParticipant(Actor assignee, int expectedStatus) throws Exception {
+    mockMvc.perform(post("/api/todo")
+            .header("Authorization", bearer(Actor.PARTICIPANT))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"taskId":%d,"title":"새 할 일","dueDate":"%s","assigneeId":%d}
+                """.formatted(task.getId(), LocalDate.now().plusDays(2),
+                users.get(assignee).getId())))
+        .andExpect(status().is(expectedStatus));
+  }
 }
