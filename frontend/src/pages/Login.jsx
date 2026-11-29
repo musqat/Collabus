@@ -3,24 +3,14 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import AuthShowcase from '../components/Auth/AuthShowcase';
 
-const DEMO_EMAIL = 'user1@test.com';
-const DEMO_PASSWORD = 'password';
-
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { login, isLoading } = useAuth();
+  const { login, startDemo, isLoading, isDemoStarting } = useAuth();
 
   const handleSubmit = (e) => {
     e.preventDefault();
     login({ email, password });
-  };
-
-  // 처음 온 사람이 계정을 몰라 되돌아가지 않도록 바로 들어가게 한다
-  const handleDemo = () => {
-    setEmail(DEMO_EMAIL);
-    setPassword(DEMO_PASSWORD);
-    login({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
   };
 
   return (
@@ -72,12 +62,15 @@ export default function Login() {
 
           <button
             type="button"
-            onClick={handleDemo}
+            onClick={() => startDemo()}
             disabled={isLoading}
             className="w-full mt-2 border border-gray-300 text-gray-700 py-2.5 rounded-lg text-sm hover:bg-gray-50 transition disabled:opacity-50"
           >
-            데모 계정으로 둘러보기
+            {isDemoStarting ? '데모 준비 중...' : '데모 계정으로 둘러보기'}
           </button>
+          <p className="mt-2 text-xs text-gray-500">
+            누를 때마다 나만 쓰는 데모 데이터가 새로 만들어지고 2시간 뒤 지워집니다.
+          </p>
 
           <p className="mt-8 text-sm text-gray-500">
             계정이 없으신가요?{' '}

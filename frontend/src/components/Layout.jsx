@@ -5,6 +5,8 @@ import NotificationBell from './Notification/NotificationBell';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useAuthStore } from '../store/authStore';
+import { showToast } from '../store/toastStore';
+import { demoUntilLabel, msUntilDemoExpiry } from '../utils/demoSession';
 
 export default function Layout({ children }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -15,10 +17,26 @@ export default function Layout({ children }) {
   const location = useLocation();
   const currentUser = useAuthStore((state) => state.user);
 
+  const clearAuth = useAuthStore((state) => state.clearAuth);
+
   // 화면을 옮기면 좁은 화면의 사이드바 서랍을 닫음
   useEffect(() => {
     setMobileNavOpen(false);
   }, [location.pathname]);
+
+  // 데모 만료 시각에 로그인 화면으로 이동
+  useEffect(() => {
+    const remaining = msUntilDemoExpiry(currentUser);
+    if (remaining === null) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      clearAuth();
+      showToast.info('데모 시간이 끝나 데이터가 초기화되었습니다. 다시 둘러보려면 데모 버튼을 눌러 주세요.');
+      navigate('/login');
+    }, remaining);
+    return () => clearTimeout(timer);
+  }, [currentUser, clearAuth, navigate]);
 
   return (
     <div className="h-screen flex overflow-hidden bg-white">
@@ -61,6 +79,12 @@ export default function Layout({ children }) {
               </button>
             </div>
             <div className="flex items-center gap-3">
+              {currentUser?.demo && (
+                <span className="px-2 py-1 rounded-md bg-amber-50 text-amber-800 text-xs font-medium whitespace-nowrap">
+                  데모
+                  <span className="hidden sm:inline"> · {demoUntilLabel(currentUser.demo.expiresAt)} 초기화</span>
+                </span>
+              )}
               <NotificationBell />
 
               {/* User Menu */}
@@ -114,6 +138,12 @@ export default function Layout({ children }) {
                         <div className="text-xs text-gray-500 mt-1">
                           {currentUser?.email}
                         </div>
+                        {currentUser?.demo && (
+                          <div className="text-xs text-gray-500 mt-2">
+                            데모 비밀번호 <span className="font-mono text-gray-800">{currentUser.demo.password}</span>
+                            <div>{demoUntilLabel(currentUser.demo.expiresAt)} 에 데이터가 초기화됩니다.</div>
+                          </div>
+                        )}
                       </div>
                       <button
                         onClick={() => {

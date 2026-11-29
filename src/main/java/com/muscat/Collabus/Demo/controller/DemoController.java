@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -45,7 +46,8 @@ public class DemoController {
   public ResponseEntity<ResponseDto> createSession() {
     CreatedSandbox created = demoSandboxService.create();
     DemoSessionResponseDto response = new DemoSessionResponseDto(
-        loginSessionIssuer.issue(created.visitor()), created.password(), created.expiresAt());
+        loginSessionIssuer.issue(created.visitor()), created.password(),
+        created.expiresAt().atZone(ZoneId.systemDefault()).toOffsetDateTime());
     return ResponseEntity.ok(new ResponseDto(SUCCESS, response));
   }
 }

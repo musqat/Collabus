@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -100,7 +102,8 @@ class DemoSandboxIntegrationTest {
     String accessToken = data.path("login").path("accessToken").asText();
     assertThat(accessToken).isNotBlank();
     assertThat(data.path("login").path("refreshToken").asText()).isNotBlank();
-    assertThat(data.path("expiresAt").asText()).isNotBlank();
+    OffsetDateTime expiresAt = OffsetDateTime.parse(data.path("expiresAt").asText());
+    assertThat(Duration.between(OffsetDateTime.now(), expiresAt).toMinutes()).isBetween(118L, 120L);
 
     mockMvc.perform(get("/api/workspaces/joined").header("Authorization", "Bearer " + accessToken))
         .andExpect(status().isOk())
