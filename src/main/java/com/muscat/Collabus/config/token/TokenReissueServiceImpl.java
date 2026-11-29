@@ -2,6 +2,7 @@ package com.muscat.Collabus.config.token;
 
 import com.muscat.Collabus.User.entity.User;
 import com.muscat.Collabus.User.repository.UserRepository;
+import com.muscat.Collabus.User.service.SeedLoginPolicy;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.config.jwt.JwtUtil;
 import com.muscat.Collabus.enums.response.CommonResponse;
@@ -17,6 +18,7 @@ public class TokenReissueServiceImpl implements TokenReissueService {
   private final JwtUtil jwtUtil;
   private final RefreshTokenService refreshTokenService;
   private final UserRepository userRepository;
+  private final SeedLoginPolicy seedLoginPolicy;
 
   @Override
   public TokenResponseDto reissue(String refreshToken) {
@@ -38,6 +40,7 @@ public class TokenReissueServiceImpl implements TokenReissueService {
     }
 
     User user = userRepository.findByEmail(email)
+        .filter(found -> !seedLoginPolicy.blocks(found))
         .orElseThrow(() -> new BusinessException(CommonResponse.UNAUTHORIZED));
 
     String newAccessToken = jwtUtil.generateToken(

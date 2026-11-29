@@ -55,6 +55,13 @@ public class User extends BaseEntity {
     // 탈퇴 시각. null 이면 활성 계정이다
     private LocalDateTime deletedAt;
 
+    // 속한 데모 샌드박스, 일반 가입자는 null
+    private Long sandboxId;
+
+    // 시드 데이터로 넣은 공유 데모 계정 여부
+    @Column(nullable = false)
+    private boolean demoSeed;
+
     public boolean isDeleted() {
         return deletedAt != null;
     }

@@ -22,11 +22,13 @@ public class RateLimitPolicy {
   public RateLimitPolicy(
       @Value("${rate-limit.enabled:true}") boolean enabled,
       @Value("${rate-limit.login-per-minute:20}") int loginPerMinute,
-      @Value("${rate-limit.register-per-hour:5}") int registerPerHour) {
+      @Value("${rate-limit.register-per-hour:5}") int registerPerHour,
+      @Value("${rate-limit.demo-per-hour:10}") int demoPerHour) {
     this.enabled = enabled;
     this.rules = Map.of(
         "/api/users/login", new Rule("login", loginPerMinute, MINUTE_MILLIS),
-        "/api/users/register", new Rule("register", registerPerHour, HOUR_MILLIS));
+        "/api/users/register", new Rule("register", registerPerHour, HOUR_MILLIS),
+        "/api/demo/sessions", new Rule("demo", demoPerHour, HOUR_MILLIS));
   }
 
   // 요청에 걸리는 규칙, 꺼져 있거나 대상이 아니면 없음

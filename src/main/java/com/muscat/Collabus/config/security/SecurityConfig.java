@@ -74,6 +74,7 @@ public class SecurityConfig {
               .requestMatchers(
                   "/api/users/login",
                   "/api/users/register",
+                  "/api/demo/sessions",
                   "/api/token/**"
               ).permitAll()
               .anyRequest().authenticated();

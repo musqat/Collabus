@@ -17,6 +17,7 @@ import com.muscat.Collabus.User.mapper.UserMapper;
 import com.muscat.Collabus.User.model.UserRequestDto;
 import com.muscat.Collabus.User.model.UserResponseDto;
 import com.muscat.Collabus.User.repository.UserRepository;
+import com.muscat.Collabus.User.service.SeedLoginPolicy;
 import com.muscat.Collabus.User.service.UserService;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.common.util.DisplayNameUtil;
@@ -25,6 +26,7 @@ import com.muscat.Collabus.enums.response.CommonResponse;
 import com.muscat.Collabus.enums.response.UserResponse;
 import com.muscat.Collabus.enums.role.SystemRole;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
@@ -50,6 +52,7 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final RefreshTokenService refreshTokenService;
+    private final SeedLoginPolicy seedLoginPolicy;
 
     @Override
     @Transactional
@@ -70,23 +73,38 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public PageResponseDto<UserSummaryDto> searchByNickname(String keyword, Pageable pageable) {
+    public PageResponseDto<UserSummaryDto> searchByNickname(String keyword, Long requesterId,
+            Pageable pageable) {
         String trimmed = keyword == null ? "" : keyword.trim();
         if (trimmed.length() < MIN_KEYWORD_LENGTH) {
             throw new BusinessException(UserResponse.SEARCH_KEYWORD_TOO_SHORT);
         }
 
+        Long sandboxId = sandboxIdOf(requesterId);
+        Pageable guarded = sortGuard.apply(pageable, User.class);
         return PageResponseDto.of(
-                userRepository.findByNicknameContainingIgnoreCaseAndDeletedAtIsNull(trimmed,
-                        sortGuard.apply(pageable, User.class)),
+                sandboxId == null
+                        ? userRepository.findByNicknameContainingIgnoreCaseAndDeletedAtIsNullAndSandboxIdIsNull(
+                                trimmed, guarded)
+                        : userRepository.findByNicknameContainingIgnoreCaseAndDeletedAtIsNullAndSandboxId(
+                                trimmed, sandboxId, guarded),
                 userMapper::mapToSummary);
     }
 
     @Override
-    public Optional<UserSummaryDto> findByDisplayName(String displayName) {
+    public Optional<UserSummaryDto> findByDisplayName(String displayName, Long requesterId) {
+        Long sandboxId = sandboxIdOf(requesterId);
         return userRepository.findByDisplayName(displayName)
                 .filter(found -> !found.isDeleted())
+                .filter(found -> Objects.equals(found.getSandboxId(), sandboxId))
                 .map(userMapper::mapToSummary);
+    }
+
+    // 요청자가 속한 데모 샌드박스, 일반 가입자면 null
+    private Long sandboxIdOf(Long requesterId) {
+        return userRepository.findById(requesterId)
+                .orElseThrow(() -> new BusinessException(CommonResponse.RESOURCE_NOT_FOUND))
+                .getSandboxId();
     }
 
     @Override
@@ -179,6 +197,7 @@ public class UserServiceImpl implements UserService {
     public UserResponseDto login(String email, String password) {
         User user = userRepository.findByEmail(email)
                 .filter(found -> !found.isDeleted())
+                .filter(found -> !seedLoginPolicy.blocks(found))
                 .orElseThrow(() -> new BusinessException(UserResponse.EMAIL_NOT_FOUND));
 
         if (!passwordEncoder.matches(password, user.getPassword())) {

@@ -14,6 +14,8 @@
 
 **[collabus-chi.vercel.app](https://collabus-chi.vercel.app)** — 로그인 화면의 **데모 계정으로 둘러보기** 로 바로 들어갈 수 있습니다.
 
+> 누를 때마다 나만 쓰는 사용자 · 워크스페이스 · Task · Todo 가 새로 만들어지고 2시간 뒤 지워집니다. 탈퇴나 비밀번호 변경까지 해 봐도 다른 방문자에게 영향이 없습니다.
+
 > 요청이 없으면 서버가 일시 정지합니다. 첫 요청은 1초 안팎, 오래 쉰 뒤라면 더 걸립니다.
 
 > 데모 로그인 → 대시보드 → 워크스페이스 → Task → 멤버 → Todo → 댓글
@@ -37,9 +39,10 @@
 ---
 
 <details>
-<summary><b>Test Accounts</b> — 데모 계정과 워크스페이스별 권한</summary>
+<summary><b>Local Accounts</b> — 로컬 실행용 계정과 워크스페이스별 권한</summary>
 
-더미 데이터가 자동으로 삽입됩니다. 아래 계정으로 바로 로그인 가능합니다.
+로컬과 docker compose 에서는 더미 데이터가 자동으로 들어가 아래 계정으로 바로 로그인됩니다.
+공개 데모에서는 이 계정들로 로그인할 수 없고, 데모 버튼이 방문자 전용 데이터를 새로 만듭니다.
 
 | 이메일 | 비밀번호 | 소속 워크스페이스 |
 |--------|---------|-----------------|
@@ -48,9 +51,8 @@
 | `user3@test.com` | `password` | 마케팅팀 (MEMBER) |
 | `user4@test.com` | `password` | 개발팀 (MASTER) |
 | `user7@test.com` | `password` | 개발팀 (MEMBER) · 디자인팀 (MASTER) |
-| `admin@collabus.com` | `password` | 세 워크스페이스 모두 (MASTER) |
 
-> `user1` ~ `user9` 모두 비밀번호 `password` 동일
+> `user1` ~ `user10` 모두 비밀번호 `password` 동일
 >
 > `user1` 은 워크스페이스마다 권한이 달라 MASTER·MANAGER·MEMBER 가 각각 무엇을
 > 할 수 있는지 한 계정으로 확인할 수 있습니다.
@@ -100,7 +102,8 @@ CORS_ALLOWED_ORIGINS=https://example.vercel.app
 SWAGGER_ENABLED=true
 FILE_UPLOAD_DIR=/data/uploads
 CLIENT_IP_HEADER=Fly-Client-IP  # 앞단 프록시가 덮어쓰는 접속 IP 헤더, 비우면 접속 주소
-RATE_LIMIT_ENABLED=true        # 로그인 · 회원가입 IP 단위 제한
+RATE_LIMIT_ENABLED=true        # 로그인 · 회원가입 · 데모 생성 IP 단위 제한
+DEMO_SEED_LOGIN_ENABLED=false  # 공개 데모에서 시드 계정 로그인 차단
 ```
 
 </details>
@@ -135,6 +138,12 @@ RATE_LIMIT_ENABLED=true        # 로그인 · 회원가입 IP 단위 제한
 - IP 는 앞단 프록시가 덮어쓰는 헤더 하나만 읽는다. 클라이언트가 써 보낸 `X-Forwarded-For` 로는 우회하지 못한다.
 - 증가와 만료 설정을 Lua 스크립트 하나로 묶어, 중간에 끊겨도 만료 없는 키가 남지 않는다.
 
+**데모 샌드박스** — 공개 데모를 방문자마다 따로 연다
+- 데모 버튼을 누르면 사용자 5명 · 워크스페이스 3개 · Task 6개 · Todo 30개를 새로 넣고 방문자 계정으로 로그인한다. 테이블마다 여러 행 INSERT 한 번씩이라 DB 왕복이 10번 안쪽이다.
+- 샌드박스 사용자는 같은 샌드박스 사람만 검색 · 초대할 수 있고, 일반 사용자에게는 보이지 않는다.
+- 만든 지 2시간이 지나면 워크스페이스 CASCADE 로 하위 데이터를 지우고 첨부파일 · 로그인 세션까지 정리한다. 서버가 일시 정지하므로 새 샌드박스를 만들 때와 깨어 있는 동안 10분마다 돈다.
+- 운영에서는 공유 시드 계정 로그인을 막아 한 방문자가 다음 방문자의 데모를 망가뜨리지 못한다.
+
 ---
 
 ## Security
@@ -157,7 +166,7 @@ RATE_LIMIT_ENABLED=true        # 로그인 · 회원가입 IP 단위 제한
 
 ## 만들며 겪은 것
 
-동작하는 데까지 만들어놓고, 테스트를 71개에서 407개로 늘리며 코드를 처음부터 다시 읽었다.
+동작하는 데까지 만들어놓고, 테스트를 71개에서 439개로 늘리며 코드를 처음부터 다시 읽었다.
 그 과정에서 Todo 수정이 아예 안 되고 있었다는 것, 로그인이 실패 사유를 전부 "없는 이메일"
 로 뭉개고 있었다는 것, 계정 잠금이 남의 계정을 잠그는 데 쓰일 수 있다는 것을 찾았다.
 통과하고 있던 E2E 하나는 사실 조용히 건너뛰는 중이었다.

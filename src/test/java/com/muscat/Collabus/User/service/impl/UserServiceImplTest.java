@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.muscat.Collabus.User.service.SeedLoginPolicy;
 import com.muscat.Collabus.enums.role.WorkspaceRole;
 import com.muscat.Collabus.WorkspaceUser.entity.WorkspaceUserPk;
 import com.muscat.Collabus.WorkspaceUser.entity.WorkspaceUser;
@@ -94,6 +95,9 @@ class UserServiceImplTest {
     @Mock
     private RefreshTokenService refreshTokenService;
 
+    @Mock
+    private SeedLoginPolicy seedLoginPolicy;
+
     @InjectMocks
     private UserServiceImpl userService;
 
@@ -172,12 +176,14 @@ class UserServiceImplTest {
         String keyword = "test";
         Pageable pageable = PageRequest.of(0, 20);
         when(sortGuard.apply(pageable, User.class)).thenReturn(pageable);
-        when(userRepository.findByNicknameContainingIgnoreCaseAndDeletedAtIsNull(keyword, pageable))
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByNicknameContainingIgnoreCaseAndDeletedAtIsNullAndSandboxIdIsNull(
+                keyword, pageable))
                 .thenReturn(new PageImpl<>(List.of(user), pageable, 1));
         when(userMapper.mapToSummary(user)).thenReturn(userSummaryDto);
 
         // When
-        PageResponseDto<UserSummaryDto> result = userService.searchByNickname(keyword, pageable);
+        PageResponseDto<UserSummaryDto> result = userService.searchByNickname(keyword, 1L, pageable);
 
         // Then
         assertThat(result.getContent()).hasSize(1);
@@ -187,17 +193,17 @@ class UserServiceImplTest {
     @Test
     @DisplayName("검색어가 두 글자보다 짧으면 거부한다")
     void searchByNickname_Fail_TooShort() {
-        assertThatThrownBy(() -> userService.searchByNickname("a", PageRequest.of(0, 20)))
+        assertThatThrownBy(() -> userService.searchByNickname("a", 1L, PageRequest.of(0, 20)))
                 .isInstanceOf(BusinessException.class);
 
         verify(userRepository, times(0))
-                .findByNicknameContainingIgnoreCase(any(), any());
+                .findByNicknameContainingIgnoreCaseAndDeletedAtIsNullAndSandboxIdIsNull(any(), any());
     }
 
     @Test
     @DisplayName("공백만 있는 검색어도 거부한다")
     void searchByNickname_Fail_Blank() {
-        assertThatThrownBy(() -> userService.searchByNickname("   ", PageRequest.of(0, 20)))
+        assertThatThrownBy(() -> userService.searchByNickname("   ", 1L, PageRequest.of(0, 20)))
                 .isInstanceOf(BusinessException.class);
     }
 
@@ -206,11 +212,12 @@ class UserServiceImplTest {
     void findByDisplayName_Success() {
         // Given
         String displayName = "testuser#1234";
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(userRepository.findByDisplayName(displayName)).thenReturn(Optional.of(user));
         when(userMapper.mapToSummary(user)).thenReturn(userSummaryDto);
 
         // When
-        Optional<UserSummaryDto> result = userService.findByDisplayName(displayName);
+        Optional<UserSummaryDto> result = userService.findByDisplayName(displayName, 1L);
 
         // Then
         assertThat(result).isPresent();
@@ -222,10 +229,11 @@ class UserServiceImplTest {
     void findByDisplayName_NotFound() {
         // Given
         String displayName = "nonexistent#0000";
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(userRepository.findByDisplayName(displayName)).thenReturn(Optional.empty());
 
         // When
-        Optional<UserSummaryDto> result = userService.findByDisplayName(displayName);
+        Optional<UserSummaryDto> result = userService.findByDisplayName(displayName, 1L);
 
         // Then
         assertThat(result).isEmpty();

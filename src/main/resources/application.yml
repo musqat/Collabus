@@ -63,13 +63,27 @@ jwt:
   expiration: ${JWT_EXPIRATION:900000}
   refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}
 
-# 로그인 · 회원가입 IP 단위 제한
+# 로그인 · 회원가입 · 데모 생성 IP 단위 제한
 rate-limit:
   enabled: ${RATE_LIMIT_ENABLED:true}
   # 접속 IP 를 읽을 헤더 이름
   client-ip-header: ${CLIENT_IP_HEADER:}
   login-per-minute: ${RATE_LIMIT_LOGIN_PER_MINUTE:20}
   register-per-hour: ${RATE_LIMIT_REGISTER_PER_HOUR:5}
+  demo-per-hour: ${RATE_LIMIT_DEMO_PER_HOUR:10}
+
+# 공개 데모
+demo:
+  # 시드 데이터로 넣은 공유 계정 로그인 허용
+  seed-login-enabled: ${DEMO_SEED_LOGIN_ENABLED:true}
+  # 방문자별 샌드박스
+  sandbox:
+    # 동시에 살아 있는 샌드박스 상한
+    max-active: ${DEMO_SANDBOX_MAX_ACTIVE:50}
+    # 만든 뒤 지워지기까지의 시간
+    lifetime: ${DEMO_SANDBOX_LIFETIME:PT2H}
+    # 만료된 샌드박스 정리 주기
+    cleanup-interval: ${DEMO_SANDBOX_CLEANUP_INTERVAL:PT10M}
 
 logging:
   level:

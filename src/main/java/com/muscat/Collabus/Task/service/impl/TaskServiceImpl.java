@@ -30,6 +30,7 @@ import com.muscat.Collabus.User.entity.User;
 import com.muscat.Collabus.Workspace.entity.Workspace;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.common.util.EntityFinderUtil;
+import com.muscat.Collabus.common.util.ParticipantUtil;
 import com.muscat.Collabus.common.util.TaskAuthorityUtil;
 import com.muscat.Collabus.enums.NotificationType;
 import com.muscat.Collabus.enums.response.CommonResponse;
@@ -64,6 +65,7 @@ public class TaskServiceImpl implements TaskService {
     private final TaskAuthorityUtil taskAuthorityUtil;
     private final EntityFinderUtil finder;
     private final NotificationService notificationService;
+    private final ParticipantUtil participantUtil;
 
     @Transactional
     @Override
@@ -80,6 +82,13 @@ public class TaskServiceImpl implements TaskService {
             taskManager = finder.findUserById(dto.getManagerId());
         } else {
             taskManager = creator; // managerId가 없으면 생성자가 Manager
+        }
+
+        // 매니저와 멤버는 같은 워크스페이스 멤버만
+        participantUtil.validateWorkspaceParticipant(workspace.getId(), taskManager.getId());
+        if (dto.getMemberIds() != null) {
+            dto.getMemberIds().forEach(memberId ->
+                    participantUtil.validateWorkspaceParticipant(workspace.getId(), memberId));
         }
 
         Task task = taskRepository.save(taskMapper.mapToEntity(dto, workspace, taskManager));
@@ -204,6 +213,7 @@ public class TaskServiceImpl implements TaskService {
     public void assignUserToTask(Long taskId, Long targetUserId, Long requesterId) {
         Task task = finder.findTaskById(taskId);
         taskAuthorityUtil.validateWorkspaceMaster(task, requesterId);
+        participantUtil.validateWorkspaceParticipant(task.getWorkspace().getId(), targetUserId);
 
         User targetUser = finder.findUserById(targetUserId);
         if (taskUserRepository.existsByTaskAndUser(task, targetUser)) {
