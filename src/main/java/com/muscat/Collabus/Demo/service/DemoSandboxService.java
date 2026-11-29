@@ -26,27 +26,31 @@ public class DemoSandboxService {
 
   private final DemoSandboxRepository sandboxRepository;
   private final DemoSandboxWriter writer;
+  private final DemoSandboxCleaner cleaner;
   private final PasswordEncoder passwordEncoder;
   private final int maxActive;
   private final Duration lifetime;
   private final SecureRandom random = new SecureRandom();
 
-  public DemoSandboxService(
+  DemoSandboxService(
       DemoSandboxRepository sandboxRepository,
       DemoSandboxWriter writer,
+      DemoSandboxCleaner cleaner,
       PasswordEncoder passwordEncoder,
       @Value("${demo.sandbox.max-active:50}") int maxActive,
       @Value("${demo.sandbox.lifetime:PT2H}") Duration lifetime) {
     this.sandboxRepository = sandboxRepository;
     this.writer = writer;
+    this.cleaner = cleaner;
     this.passwordEncoder = passwordEncoder;
     this.maxActive = maxActive;
     this.lifetime = lifetime;
   }
 
-  // 새 샌드박스와 방문자 계정, 살아 있는 샌드박스가 상한이면 거절
+  // 만료된 샌드박스를 지운 뒤 새 샌드박스와 방문자 계정, 살아 있는 샌드박스가 상한이면 거절
   @Transactional
   public CreatedSandbox create() {
+    cleaner.removeExpired();
     LocalDateTime now = LocalDateTime.now();
     if (sandboxRepository.countByExpiresAtAfter(now) >= maxActive) {
       throw new BusinessException(DemoResponse.SANDBOX_FULL);

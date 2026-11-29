@@ -79,6 +79,8 @@ demo:
     max-active: ${DEMO_SANDBOX_MAX_ACTIVE:50}
     # 만든 뒤 지워지기까지의 시간
     lifetime: ${DEMO_SANDBOX_LIFETIME:PT2H}
+    # 만료된 샌드박스 정리 주기
+    cleanup-interval: ${DEMO_SANDBOX_CLEANUP_INTERVAL:PT10M}
 
 logging:
   level:
