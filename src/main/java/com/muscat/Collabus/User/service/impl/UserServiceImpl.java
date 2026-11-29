@@ -17,6 +17,7 @@ import com.muscat.Collabus.User.mapper.UserMapper;
 import com.muscat.Collabus.User.model.UserRequestDto;
 import com.muscat.Collabus.User.model.UserResponseDto;
 import com.muscat.Collabus.User.repository.UserRepository;
+import com.muscat.Collabus.User.service.SeedLoginPolicy;
 import com.muscat.Collabus.User.service.UserService;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.common.util.DisplayNameUtil;
@@ -51,6 +52,7 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final RefreshTokenService refreshTokenService;
+    private final SeedLoginPolicy seedLoginPolicy;
 
     @Override
     @Transactional
@@ -195,6 +197,7 @@ public class UserServiceImpl implements UserService {
     public UserResponseDto login(String email, String password) {
         User user = userRepository.findByEmail(email)
                 .filter(found -> !found.isDeleted())
+                .filter(found -> !seedLoginPolicy.blocks(found))
                 .orElseThrow(() -> new BusinessException(UserResponse.EMAIL_NOT_FOUND));
 
         if (!passwordEncoder.matches(password, user.getPassword())) {

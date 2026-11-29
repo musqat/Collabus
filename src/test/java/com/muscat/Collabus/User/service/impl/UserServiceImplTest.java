@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.muscat.Collabus.User.service.SeedLoginPolicy;
 import com.muscat.Collabus.enums.role.WorkspaceRole;
 import com.muscat.Collabus.WorkspaceUser.entity.WorkspaceUserPk;
 import com.muscat.Collabus.WorkspaceUser.entity.WorkspaceUser;
@@ -93,6 +94,9 @@ class UserServiceImplTest {
 
     @Mock
     private RefreshTokenService refreshTokenService;
+
+    @Mock
+    private SeedLoginPolicy seedLoginPolicy;
 
     @InjectMocks
     private UserServiceImpl userService;

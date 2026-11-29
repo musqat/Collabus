@@ -37,9 +37,10 @@
 ---
 
 <details>
-<summary><b>Test Accounts</b> — 데모 계정과 워크스페이스별 권한</summary>
+<summary><b>Local Accounts</b> — 로컬 실행용 계정과 워크스페이스별 권한</summary>
 
-더미 데이터가 자동으로 삽입됩니다. 아래 계정으로 바로 로그인 가능합니다.
+로컬과 docker compose 에서는 더미 데이터가 자동으로 들어가 아래 계정으로 바로 로그인됩니다.
+공개 데모에서는 이 계정들로 로그인할 수 없고, 데모 버튼이 방문자 전용 데이터를 새로 만듭니다.
 
 | 이메일 | 비밀번호 | 소속 워크스페이스 |
 |--------|---------|-----------------|
@@ -48,9 +49,8 @@
 | `user3@test.com` | `password` | 마케팅팀 (MEMBER) |
 | `user4@test.com` | `password` | 개발팀 (MASTER) |
 | `user7@test.com` | `password` | 개발팀 (MEMBER) · 디자인팀 (MASTER) |
-| `admin@collabus.com` | `password` | 세 워크스페이스 모두 (MASTER) |
 
-> `user1` ~ `user9` 모두 비밀번호 `password` 동일
+> `user1` ~ `user10` 모두 비밀번호 `password` 동일
 >
 > `user1` 은 워크스페이스마다 권한이 달라 MASTER·MANAGER·MEMBER 가 각각 무엇을
 > 할 수 있는지 한 계정으로 확인할 수 있습니다.
@@ -100,7 +100,8 @@ CORS_ALLOWED_ORIGINS=https://example.vercel.app
 SWAGGER_ENABLED=true
 FILE_UPLOAD_DIR=/data/uploads
 CLIENT_IP_HEADER=Fly-Client-IP  # 앞단 프록시가 덮어쓰는 접속 IP 헤더, 비우면 접속 주소
-RATE_LIMIT_ENABLED=true        # 로그인 · 회원가입 IP 단위 제한
+RATE_LIMIT_ENABLED=true        # 로그인 · 회원가입 · 데모 생성 IP 단위 제한
+DEMO_SEED_LOGIN_ENABLED=false  # 공개 데모에서 시드 계정 로그인 차단
 ```
 
 </details>

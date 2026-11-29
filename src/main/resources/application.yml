@@ -72,8 +72,11 @@ rate-limit:
   register-per-hour: ${RATE_LIMIT_REGISTER_PER_HOUR:5}
   demo-per-hour: ${RATE_LIMIT_DEMO_PER_HOUR:10}
 
-# 공개 데모 방문자별 샌드박스
+# 공개 데모
 demo:
+  # 시드 데이터로 넣은 공유 계정 로그인 허용
+  seed-login-enabled: ${DEMO_SEED_LOGIN_ENABLED:true}
+  # 방문자별 샌드박스
   sandbox:
     # 동시에 살아 있는 샌드박스 상한
     max-active: ${DEMO_SANDBOX_MAX_ACTIVE:50}

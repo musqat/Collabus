@@ -9,6 +9,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.muscat.Collabus.User.service.SeedLoginPolicy;
 import com.muscat.Collabus.User.entity.User;
 import com.muscat.Collabus.User.repository.UserRepository;
 import com.muscat.Collabus.common.exception.BusinessException;
@@ -47,6 +48,9 @@ class TokenReissueServiceImplTest {
 
   @Mock
   private UserRepository userRepository;
+
+  @Mock
+  private SeedLoginPolicy seedLoginPolicy;
 
   @InjectMocks
   private TokenReissueServiceImpl tokenReissueService;
