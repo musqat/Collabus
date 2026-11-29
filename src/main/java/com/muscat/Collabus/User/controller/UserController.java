@@ -10,6 +10,7 @@ import com.muscat.Collabus.User.model.*;
 import com.muscat.Collabus.User.service.UserService;
 import com.muscat.Collabus.common.dto.ResponseDto;
 import com.muscat.Collabus.config.jwt.JwtUtil;
+import com.muscat.Collabus.config.token.LoginSessionIssuer;
 import com.muscat.Collabus.config.token.RefreshTokenService;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springdoc.core.annotations.ParameterObject;
@@ -36,6 +37,7 @@ public class UserController {
     private final UserService userService;
     private final JwtUtil jwtUtil;
     private final RefreshTokenService refreshTokenService;
+    private final LoginSessionIssuer loginSessionIssuer;
 
     @Operation(
             summary = "회원가입",
@@ -169,25 +171,7 @@ public class UserController {
             // 로그인 성공 — 실패 횟수 초기화
             refreshTokenService.resetLoginFailure(email);
 
-            // 기기마다 따로 유지되는 로그인 세션
-            String sessionId = jwtUtil.newSessionId();
-            String accessToken = jwtUtil.generateToken(user.getId(), user.getEmail(),
-                    user.getRole().name(), user.getDisplayName(), sessionId);
-            String refreshToken = jwtUtil.generateRefreshToken(user.getEmail(), sessionId);
-            refreshTokenService.saveRefreshToken(user.getEmail(), sessionId, refreshToken,
-                    jwtUtil.getRefreshExpiration());
-
-            LoginResponseDto loginResponse = LoginResponseDto.builder()
-                    .id(user.getId())
-                    .email(user.getEmail())
-                    .nickname(user.getNickname())
-                    .displayName(user.getDisplayName())
-                    .role(user.getRole())
-                    .accessToken(accessToken)
-                    .refreshToken(refreshToken)
-                    .build();
-
-            return ResponseEntity.ok(new ResponseDto(SUCCESS, loginResponse));
+            return ResponseEntity.ok(new ResponseDto(SUCCESS, loginSessionIssuer.issue(user)));
         } catch (BusinessException e) {
             // 비밀번호가 틀린 경우에만 실패 횟수를 올린다.
             // 없는 이메일까지 세면 남의 계정을 잠글 수 있다

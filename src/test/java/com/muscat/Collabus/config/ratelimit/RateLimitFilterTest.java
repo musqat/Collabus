@@ -38,7 +38,7 @@ class RateLimitFilterTest {
   }
 
   private RateLimitFilter filter(boolean enabled) {
-    return new RateLimitFilter(new RateLimitPolicy(enabled, 2, 1), clientIpResolver,
+    return new RateLimitFilter(new RateLimitPolicy(enabled, 2, 1, 1), clientIpResolver,
         windowCounter, new ObjectMapper());
   }
 

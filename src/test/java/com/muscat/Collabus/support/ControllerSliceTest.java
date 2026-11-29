@@ -8,6 +8,7 @@ import com.muscat.Collabus.config.security.RestAccessDeniedHandler;
 import com.muscat.Collabus.config.security.RestAuthenticationEntryPoint;
 import com.muscat.Collabus.config.security.SecurityConfig;
 import com.muscat.Collabus.config.security.SecurityErrorResponder;
+import com.muscat.Collabus.config.token.LoginSessionIssuer;
 import com.muscat.Collabus.config.token.RefreshTokenService;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -25,7 +26,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @Retention(RetentionPolicy.RUNTIME)
 @WebMvcTest
 @Import({SecurityConfig.class, SecurityErrorResponder.class, RestAuthenticationEntryPoint.class,
-    RestAccessDeniedHandler.class, RateLimitPolicy.class})
+    RestAccessDeniedHandler.class, RateLimitPolicy.class, LoginSessionIssuer.class})
 @MockitoBean(types = {JwtUtil.class, RefreshTokenService.class, ClientIpResolver.class,
     RedisWindowCounter.class})
 public @interface ControllerSliceTest {

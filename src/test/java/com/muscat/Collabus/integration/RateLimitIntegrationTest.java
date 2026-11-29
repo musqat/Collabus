@@ -36,7 +36,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
     "rate-limit.enabled=true",
     "rate-limit.client-ip-header=X-Real-IP",
     "rate-limit.login-per-minute=3",
-    "rate-limit.register-per-hour=2"
+    "rate-limit.register-per-hour=2",
+    "rate-limit.demo-per-hour=1"
 })
 @DisplayName("IP 단위 요청 제한 통합 테스트")
 class RateLimitIntegrationTest {
@@ -130,5 +131,15 @@ class RateLimitIntegrationTest {
     register("198.51.100.1", 2).andExpect(status().isCreated());
 
     register("198.51.100.1", 3).andExpect(status().isTooManyRequests());
+  }
+
+  @Test
+  @DisplayName("데모 샌드박스 생성도 1시간 한도를 따로 센다")
+  void demoLimit() throws Exception {
+    mockMvc.perform(post("/api/demo/sessions").header("X-Real-IP", "198.51.100.1"));
+
+    mockMvc.perform(post("/api/demo/sessions").header("X-Real-IP", "198.51.100.1"))
+        .andExpect(status().isTooManyRequests());
+    login("198.51.100.1", null).andExpect(status().isNotFound());
   }
 }

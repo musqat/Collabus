@@ -14,6 +14,7 @@ import com.muscat.Collabus.User.service.UserService;
 import com.muscat.Collabus.common.dto.ResponseDto;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.config.jwt.JwtUtil;
+import com.muscat.Collabus.config.token.LoginSessionIssuer;
 import com.muscat.Collabus.config.token.RefreshTokenService;
 import com.muscat.Collabus.enums.response.CommonResponse;
 import com.muscat.Collabus.enums.response.UserResponse;
@@ -62,6 +63,8 @@ class UserControllerLoginTest {
     request = new LoginDto();
     ReflectionTestUtils.setField(request, "email", EMAIL);
     ReflectionTestUtils.setField(request, "password", PASSWORD);
+    ReflectionTestUtils.setField(userController, "loginSessionIssuer",
+        new LoginSessionIssuer(jwtUtil, refreshTokenService));
 
     when(refreshTokenService.isAccountLocked(anyString())).thenReturn(false);
     when(jwtUtil.newSessionId()).thenReturn("session-1");
