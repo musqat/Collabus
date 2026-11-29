@@ -198,4 +198,126 @@ class DemoSandboxIntegrationTest {
     mockMvc.perform(post("/api/demo/sessions"))
         .andExpect(status().isServiceUnavailable());
   }
+
+  private String bearerOf(JsonNode sandbox) {
+    return "Bearer " + sandbox.path("login").path("accessToken").asText();
+  }
+
+  // 시드 계정 user1 의 토큰
+  private String seedBearer() throws Exception {
+    String body = mockMvc.perform(post("/api/users/login")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"email":"user1@test.com","password":"password"}
+                """))
+        .andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsString();
+    return "Bearer " + objectMapper.readTree(body).path("data").path("accessToken").asText();
+  }
+
+  private String displayNameOf(JsonNode sandbox, String nickname) {
+    return jdbcTemplate.queryForObject(
+        "SELECT display_name FROM users WHERE sandbox_id = ? AND nickname = ?", String.class,
+        sandboxIdOf(sandbox.path("login").path("id").asLong()), nickname);
+  }
+
+  private long masterWorkspaceOf(JsonNode sandbox) {
+    return jdbcTemplate.queryForObject(
+        "SELECT workspace_id FROM workspace_user WHERE user_id = ? AND role = 'MASTER'",
+        Long.class, sandbox.path("login").path("id").asLong());
+  }
+
+  @Test
+  @DisplayName("샌드박스 사용자 검색에는 같은 샌드박스 사람만 나온다")
+  void searchStaysInSandbox() throws Exception {
+    JsonNode first = createSandbox();
+    createSandbox();
+
+    mockMvc.perform(get("/api/users/search").param("keyword", "김하늘")
+            .header("Authorization", bearerOf(first)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.totalElements").value(1))
+        .andExpect(jsonPath("$.data.content[0].displayName").value(displayNameOf(first, "김하늘")));
+    mockMvc.perform(get("/api/users/search").param("keyword", "user1")
+            .header("Authorization", bearerOf(first)))
+        .andExpect(jsonPath("$.data.totalElements").value(0));
+  }
+
+  @Test
+  @DisplayName("일반 사용자 검색에는 샌드박스 사람이 나오지 않는다")
+  void searchHidesSandboxFromOthers() throws Exception {
+    createSandbox();
+
+    mockMvc.perform(get("/api/users/search").param("keyword", "김하늘")
+            .header("Authorization", seedBearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.totalElements").value(0));
+  }
+
+  @Test
+  @DisplayName("표시 이름 조회도 샌드박스 경계를 넘지 못한다")
+  void displayNameStaysInSandbox() throws Exception {
+    JsonNode first = createSandbox();
+    JsonNode second = createSandbox();
+
+    mockMvc.perform(get("/api/users/{displayName}", displayNameOf(first, "이준호"))
+            .header("Authorization", bearerOf(first)))
+        .andExpect(status().isOk());
+    mockMvc.perform(get("/api/users/{displayName}", displayNameOf(second, "이준호"))
+            .header("Authorization", bearerOf(first)))
+        .andExpect(status().isNotFound());
+    mockMvc.perform(get("/api/users/{displayName}", displayNameOf(first, "이준호"))
+            .header("Authorization", seedBearer()))
+        .andExpect(status().isNotFound());
+    mockMvc.perform(get("/api/users/{displayName}", "user2#0002")
+            .header("Authorization", bearerOf(first)))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  @DisplayName("다른 샌드박스나 일반 사용자는 초대할 수 없다")
+  void inviteStaysInSandbox() throws Exception {
+    JsonNode first = createSandbox();
+    JsonNode second = createSandbox();
+    long workspaceId = masterWorkspaceOf(first);
+    long seedUserId = jdbcTemplate.queryForObject(
+        "SELECT id FROM users WHERE email = 'user2@test.com'", Long.class);
+    long sameSandboxOutsider = jdbcTemplate.queryForObject(
+        "SELECT id FROM users WHERE sandbox_id = ? AND nickname = '박서연'", Long.class,
+        sandboxIdOf(first.path("login").path("id").asLong()));
+
+    for (long target : new long[]{second.path("login").path("id").asLong(), seedUserId}) {
+      mockMvc.perform(post("/api/workspaces/" + workspaceId + "/invites")
+              .header("Authorization", bearerOf(first))
+              .contentType(MediaType.APPLICATION_JSON)
+              .content("""
+                  {"userId":%d,"role":"MEMBER"}
+                  """.formatted(target)))
+          .andExpect(status().isNotFound());
+    }
+    mockMvc.perform(post("/api/workspaces/" + workspaceId + "/invites")
+            .header("Authorization", bearerOf(first))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"userId":%d,"role":"MEMBER"}
+                """.formatted(sameSandboxOutsider)))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("일반 사용자도 샌드박스 사람을 초대할 수 없다")
+  void seedCannotInviteSandboxUser() throws Exception {
+    JsonNode sandbox = createSandbox();
+    long seedWorkspace = jdbcTemplate.queryForObject("""
+        SELECT wu.workspace_id FROM workspace_user wu JOIN users u ON u.id = wu.user_id
+        WHERE u.email = 'user1@test.com' AND wu.role = 'MASTER' LIMIT 1""", Long.class);
+
+    mockMvc.perform(post("/api/workspaces/" + seedWorkspace + "/invites")
+            .header("Authorization", seedBearer())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"userId":%d,"role":"MEMBER"}
+                """.formatted(sandbox.path("login").path("id").asLong())))
+        .andExpect(status().isNotFound());
+  }
 }

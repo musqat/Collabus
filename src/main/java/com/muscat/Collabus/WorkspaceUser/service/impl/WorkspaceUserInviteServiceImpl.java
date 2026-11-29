@@ -25,6 +25,7 @@ import com.muscat.Collabus.enums.response.WorkspaceUserResponse;
 import com.muscat.Collabus.enums.status.InviteStatus;
 
 
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -73,6 +74,10 @@ public class WorkspaceUserInviteServiceImpl implements WorkspaceUserInviteServic
                 .orElseThrow(() -> new BusinessException(CommonResponse.USER_NOT_FOUND));
         User invitee = userRepository.findById(dto.getUserId())
                 .orElseThrow(() -> new BusinessException(CommonResponse.USER_NOT_FOUND));
+        // 데모 샌드박스 경계 밖 사용자는 없는 사용자로 취급
+        if (!Objects.equals(inviter.getSandboxId(), invitee.getSandboxId())) {
+            throw new BusinessException(CommonResponse.USER_NOT_FOUND);
+        }
 
         WorkspaceInvite invite = inviteMapper.mapToEntity(workspace, inviter, invitee, dto);
         WorkspaceInvite savedInvite = inviteRepository.save(invite);

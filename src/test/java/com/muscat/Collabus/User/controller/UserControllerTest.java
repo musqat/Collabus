@@ -3,6 +3,7 @@ package com.muscat.Collabus.User.controller;
 import static com.muscat.Collabus.support.LoginUser.admin;
 import static com.muscat.Collabus.support.LoginUser.login;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -68,7 +69,7 @@ class UserControllerTest {
   @Test
   @DisplayName("없는 사용자를 조회하면 404 이다")
   void userNotFound() throws Exception {
-    when(userService.findByDisplayName("nobody#0000")).thenReturn(Optional.empty());
+    when(userService.findByDisplayName(eq("nobody#0000"), any())).thenReturn(Optional.empty());
 
     mockMvc.perform(get("/api/users/nobody#0000").with(login()))
         .andExpect(status().isNotFound());

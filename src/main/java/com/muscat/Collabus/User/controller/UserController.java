@@ -10,6 +10,7 @@ import com.muscat.Collabus.User.model.*;
 import com.muscat.Collabus.User.service.UserService;
 import com.muscat.Collabus.common.dto.ResponseDto;
 import com.muscat.Collabus.config.jwt.JwtUtil;
+import com.muscat.Collabus.config.security.CustomUserDetails;
 import com.muscat.Collabus.config.token.LoginSessionIssuer;
 import com.muscat.Collabus.config.token.RefreshTokenService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,6 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -65,9 +67,11 @@ public class UserController {
     )
     @GetMapping("/search")
     public ResponseEntity<ResponseDto> searchUsers(@RequestParam String keyword,
+                                                   @AuthenticationPrincipal CustomUserDetails userDetails,
                                                    @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
         return ResponseEntity.ok(
-                new ResponseDto(SUCCESS, userService.searchByNickname(keyword, pageable)));
+                new ResponseDto(SUCCESS, userService.searchByNickname(keyword,
+                        userDetails.getUserId(), pageable)));
     }
 
     @Operation(
@@ -81,8 +85,9 @@ public class UserController {
             }
     )
     @GetMapping("/{displayName}")
-    public ResponseEntity<ResponseDto> getUser(@PathVariable String displayName) {
-        return userService.findByDisplayName(displayName)
+    public ResponseEntity<ResponseDto> getUser(@PathVariable String displayName,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return userService.findByDisplayName(displayName, userDetails.getUserId())
                 .map(user -> ResponseEntity.ok(new ResponseDto(SUCCESS, user)))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(new ResponseDto(RESOURCE_NOT_FOUND)));

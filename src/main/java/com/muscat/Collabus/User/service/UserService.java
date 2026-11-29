@@ -12,11 +12,12 @@ public interface UserService {
     // 회원을 등록한다. displayName 은 nickname#tag 형식이고 tag 는 자동 생성한다
     void registerUser(UserRequestDto dto);
 
-    // 닉네임 부분 일치로 사용자를 찾는다
-    PageResponseDto<UserSummaryDto> searchByNickname(String keyword, Pageable pageable);
+    // 닉네임 부분 일치로 요청자와 같은 데모 샌드박스(일반 가입자면 일반 가입자) 안에서 찾는다
+    PageResponseDto<UserSummaryDto> searchByNickname(String keyword, Long requesterId,
+            Pageable pageable);
 
-    // displayName (nickname#tag) 으로 단건 조회
-    Optional<UserSummaryDto> findByDisplayName(String displayName);
+    // displayName (nickname#tag) 으로 단건 조회, 요청자와 다른 샌드박스면 없음
+    Optional<UserSummaryDto> findByDisplayName(String displayName, Long requesterId);
 
     // 닉네임을 바꾼다. tag 는 그대로 둔다
     void updateNickname(Long userId, String newNickname);

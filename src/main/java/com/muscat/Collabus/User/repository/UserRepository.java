@@ -13,9 +13,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
     // email 조회
     Optional<User> findByEmail(String email);
 
-    // 검색은 페이징이라 조건을 쿼리에 넣는다. 자른 뒤에 거르면 페이지마다 건수가 어긋난다
-    Page<User> findByNicknameContainingIgnoreCaseAndDeletedAtIsNull(String keyword,
-                                                                    Pageable pageable);
+    // 일반 가입자끼리의 검색
+    Page<User> findByNicknameContainingIgnoreCaseAndDeletedAtIsNullAndSandboxIdIsNull(
+            String keyword, Pageable pageable);
+
+    // 같은 데모 샌드박스 안의 검색
+    Page<User> findByNicknameContainingIgnoreCaseAndDeletedAtIsNullAndSandboxId(
+            String keyword, Long sandboxId, Pageable pageable);
 
     // displayName 조회
     Optional<User> findByDisplayName(String displayName);
