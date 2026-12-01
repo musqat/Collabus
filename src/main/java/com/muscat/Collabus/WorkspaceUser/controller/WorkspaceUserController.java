@@ -81,6 +81,7 @@ public class WorkspaceUserController {
             description = """
                     Workspace MASTER만 제거할 수 있습니다.
                     - 본인은 제거할 수 없습니다.
+                    - 제거된 멤버의 Task 매니저 자리는 MASTER 가 받고, Task 참여와 Todo 담당이 풀립니다.
                     """,
             responses = {
                     @ApiResponse(responseCode = "200", description = "제거 성공",
@@ -107,6 +108,7 @@ public class WorkspaceUserController {
                     워크스페이스에서 탈퇴합니다.
                     - 마지막 1인이면 워크스페이스가 삭제됩니다.
                     - MASTER가 나갈 경우 다음 멤버에게 MASTER 권한이 위임됩니다.
+                    - 나간 멤버의 Task 매니저 자리는 MASTER 가 받고, Task 참여와 Todo 담당이 풀립니다.
                     """,
             responses = {
                     @ApiResponse(responseCode = "200", description = "나가기 성공",

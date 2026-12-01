@@ -11,14 +11,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.muscat.Collabus.User.service.SeedLoginPolicy;
-import com.muscat.Collabus.enums.role.WorkspaceRole;
 import com.muscat.Collabus.WorkspaceUser.entity.WorkspaceUserPk;
 import com.muscat.Collabus.WorkspaceUser.entity.WorkspaceUser;
-import com.muscat.Collabus.Workspace.entity.Workspace;
-import com.muscat.Collabus.Task.entity.Task;
 import com.muscat.Collabus.WorkspaceUser.repository.WorkspaceInviteRepository;
 import com.muscat.Collabus.Notification.repository.NotificationRepository;
-import com.muscat.Collabus.Task.repository.TaskRepository;
 import com.muscat.Collabus.WorkspaceUser.service.WorkspaceUserService;
 import com.muscat.Collabus.WorkspaceUser.repository.WorkspaceUserRepository;
 import org.springframework.data.domain.Pageable;
@@ -61,11 +57,6 @@ class UserServiceImplTest {
     @Mock
 
     private WorkspaceUserService workspaceUserService;
-
-
-    @Mock
-
-    private TaskRepository taskRepository;
 
 
     @Mock
@@ -410,24 +401,6 @@ class UserServiceImplTest {
 
         verify(workspaceUserService, times(1)).leaveWorkspace(10L, 1L);
         verify(workspaceUserService, times(1)).leaveWorkspace(20L, 1L);
-    }
-
-    @Test
-    @DisplayName("탈퇴하면 맡고 있던 Task 매니저가 워크스페이스 MASTER 에게 넘어간다")
-    void deleteUser_HandsOverTasks() {
-        String email = "test@example.com";
-        User master = User.builder().id(9L).email("master@test.com").build();
-        Workspace workspace = Workspace.builder().id(10L).build();
-        Task task = Task.builder().workspace(workspace).taskManager(user).build();
-
-        when(userRepository.findByEmail(email)).thenReturn(Optional.of(user));
-        when(taskRepository.findAllByTaskManager_Id(1L)).thenReturn(List.of(task));
-        when(workspaceUserRepository.findFirstById_WorkspaceIdAndRole(10L, WorkspaceRole.MASTER))
-                .thenReturn(Optional.of(WorkspaceUser.builder().user(master).build()));
-
-        userService.deleteUser(email);
-
-        assertThat(task.getTaskManager()).isEqualTo(master);
     }
 
     @Test

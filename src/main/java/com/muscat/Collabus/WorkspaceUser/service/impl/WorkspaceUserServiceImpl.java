@@ -10,6 +10,7 @@ import com.muscat.Collabus.WorkspaceUser.entity.WorkspaceUserPk;
 import com.muscat.Collabus.WorkspaceUser.mapper.WorkspaceUserMapper;
 import com.muscat.Collabus.WorkspaceUser.model.WorkspaceUserResponseDto;
 import com.muscat.Collabus.WorkspaceUser.repository.WorkspaceUserRepository;
+import com.muscat.Collabus.WorkspaceUser.service.TaskHandOver;
 import com.muscat.Collabus.WorkspaceUser.service.WorkspaceUserService;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.common.util.ParticipantUtil;
@@ -37,6 +38,7 @@ public class WorkspaceUserServiceImpl implements WorkspaceUserService {
     private final WorkspaceUserMapper workspaceUserMapper;
     private final ParticipantUtil participantUtil;
     private final WorkspaceRepository workspaceRepository;
+    private final TaskHandOver taskHandOver;
 
     @Override
     @Transactional(readOnly = true)
@@ -82,6 +84,7 @@ public class WorkspaceUserServiceImpl implements WorkspaceUserService {
 
         WorkspaceUser user = getWorkspaceUserOrThrow(workspaceId, userId);
         workspaceUserRepository.delete(user);
+        taskHandOver.releaseTasks(workspaceId, userId);
     }
 
     @Override
@@ -109,6 +112,7 @@ public class WorkspaceUserServiceImpl implements WorkspaceUserService {
         }
 
         workspaceUserRepository.delete(user);
+        taskHandOver.releaseTasks(workspaceId, userId);
     }
 
     private WorkspaceUser getWorkspaceUserOrThrow(Long workspaceId, Long userId) {

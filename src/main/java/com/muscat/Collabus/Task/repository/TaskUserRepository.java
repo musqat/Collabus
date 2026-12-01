@@ -33,4 +33,7 @@ public interface TaskUserRepository extends JpaRepository<TaskUser, TaskUserPk> 
 
   // 역할별 참여자. 검수 요청 알림을 MANAGER 전원에게 보낼 때 쓴다
   List<TaskUser> findByTaskAndRole(Task task, TaskRole role);
+
+  // 워크스페이스 안에서 이 사람의 Task 참여
+  List<TaskUser> findAllByTask_Workspace_IdAndUser_Id(Long workspaceId, Long userId);
 }

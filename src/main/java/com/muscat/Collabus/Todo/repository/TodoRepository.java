@@ -1,6 +1,7 @@
 package com.muscat.Collabus.Todo.repository;
 
 import com.muscat.Collabus.Todo.entity.Todo;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -15,4 +16,7 @@ public interface TodoRepository extends JpaRepository<Todo, Long>,
   @Override
   @EntityGraph(attributePaths = {"assignee"})
   Page<Todo> findAll(Specification<Todo> spec, Pageable pageable);
+
+  // 워크스페이스 안에서 이 사람이 담당자인 Todo
+  List<Todo> findAllByTask_Workspace_IdAndAssignee_Id(Long workspaceId, Long userId);
 }

@@ -1,6 +1,7 @@
 package com.muscat.Collabus.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -512,6 +513,49 @@ class TaskPermissionIntegrationTest {
             .header("Authorization", bearer(Actor.MASTER))
             .param("targetUserId", String.valueOf(users.get(target).getId())))
         .andExpect(status().is(expectedStatus));
+  }
+
+  // 참여자를 워크스페이스에서 내보내거나 스스로 나가게 함
+  private void dropParticipant(String how) throws Exception {
+    var request = how.equals("내보내기")
+        ? delete("/api/workspaces/" + workspace.getId() + "/users/" + users.get(Actor.PARTICIPANT).getId())
+            .header("Authorization", bearer(Actor.MASTER))
+        : delete("/api/workspaces/" + workspace.getId() + "/leave")
+            .header("Authorization", bearer(Actor.PARTICIPANT));
+    mockMvc.perform(request).andExpect(status().isOk());
+  }
+
+  @ParameterizedTest(name = "{0} 뒤 Task 조회 · 수정은 403")
+  @CsvSource({"내보내기", "나가기"})
+  @DisplayName("워크스페이스를 떠난 매니저는 그 Task 를 보거나 고칠 수 없다")
+  void droppedManagerLosesTask(String how) throws Exception {
+    dropParticipant(how);
+
+    mockMvc.perform(get("/api/tasks/" + task.getId())
+            .header("Authorization", bearer(Actor.PARTICIPANT)))
+        .andExpect(status().isForbidden());
+    mockMvc.perform(patch("/api/tasks/" + task.getId())
+            .header("Authorization", bearer(Actor.PARTICIPANT))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"title":"바꾼 제목","dueDate":"%s","version":%d}
+                """.formatted(LocalDate.now().plusDays(7), task.getVersion())))
+        .andExpect(status().isForbidden());
+  }
+
+  @ParameterizedTest(name = "{0} 뒤 매니저는 MASTER, 담당자는 비움")
+  @CsvSource({"내보내기", "나가기"})
+  @DisplayName("워크스페이스를 떠난 사람의 Task 매니저 자리는 MASTER 가 받고 담당 Todo 는 담당자가 빈다")
+  void droppedManagerHandsOver(String how) throws Exception {
+    dropParticipant(how);
+
+    User master = users.get(Actor.MASTER);
+    assertThat(taskRepository.findById(task.getId()).orElseThrow().getTaskManager().getId())
+        .isEqualTo(master.getId());
+    assertThat(taskUserRepository.findAllByTask(task))
+        .extracting(tu -> tu.getUser().getId(), TaskUser::getRole)
+        .containsExactly(tuple(master.getId(), TaskRole.MANAGER));
+    assertThat(todoRepository.findById(todoId).orElseThrow().getAssignee()).isNull();
   }
 
   @ParameterizedTest(name = "Todo 담당자를 {0} 로 정하면 {1}")
