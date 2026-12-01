@@ -31,6 +31,7 @@ import com.muscat.Collabus.Workspace.entity.Workspace;
 import com.muscat.Collabus.common.dto.PageResponseDto;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.enums.response.CommonResponse;
+import com.muscat.Collabus.enums.response.TaskResponse;
 import com.muscat.Collabus.common.util.EntityFinderUtil;
 import com.muscat.Collabus.common.util.ParticipantUtil;
 import com.muscat.Collabus.common.util.TaskAuthorityUtil;
@@ -281,6 +282,38 @@ class TaskServiceImplTest {
                 .extracting("response").isEqualTo(CommonResponse.EDIT_CONFLICT);
 
         assertThat(task.getTitle()).isNotEqualTo("늦게 고친 제목");
+    }
+
+    private TaskUpdateRequestDto updateDue(LocalDate dueDate) {
+        return TaskUpdateRequestDto.builder()
+                .title("Updated Task")
+                .dueDate(dueDate)
+                .version(3L)
+                .build();
+    }
+
+    @Test
+    @DisplayName("Task 수정 실패 - 마감일이 딸린 Todo 마감일보다 이름")
+    void updateTask_Fail_BeforeTodoDueDate() {
+        when(finder.findTaskById(1L)).thenReturn(task);
+        when(todoRepository.findFirstByTask_IdOrderByDueDateDesc(1L)).thenReturn(Optional.of(
+                Todo.builder().task(task).dueDate(LocalDate.now().plusDays(5)).build()));
+
+        assertThatThrownBy(() -> taskService.updateTask(1L, updateDue(LocalDate.now().plusDays(4)), 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("response").isEqualTo(TaskResponse.NEED_AFTER_TODO_DUE_DATE);
+        assertThat(task.getTitle()).isEqualTo("Test Task");
+    }
+
+    @Test
+    @DisplayName("Task 수정 실패 - 마감일을 지난 날로 바꿈")
+    void updateTask_Fail_MovedToPast() {
+        when(finder.findTaskById(1L)).thenReturn(task);
+
+        assertThatThrownBy(() -> taskService.updateTask(1L, updateDue(LocalDate.now().minusDays(1)), 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("response").isEqualTo(TaskResponse.NEED_AFTER_NOW_DATE);
+        assertThat(task.getTitle()).isEqualTo("Test Task");
     }
 
     @Test

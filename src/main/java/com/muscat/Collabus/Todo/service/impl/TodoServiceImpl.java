@@ -91,6 +91,9 @@ public class TodoServiceImpl implements TodoService {
         Todo todo = finder.findTodoById(todoId);
         validateManagerAuthority(todo.getTask(), updaterId);
         VersionGuard.requireSame(todo.getVersion(), dto.getVersion());
+        if (!dto.getDueDate().equals(todo.getDueDate())) {
+            validateDueDate(dto.getDueDate(), todo.getTask());
+        }
 
         todoMapper.updateFromDto(dto, todo);
         // 올라간 버전을 응답에 담기 위한 반영
