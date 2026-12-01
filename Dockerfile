@@ -19,6 +19,9 @@ RUN apk upgrade --no-cache     && apk add --no-cache su-exec     && addgroup -S 
 
 WORKDIR /app
 
+# 생성 · 수정 시각과 오늘 날짜 판정의 기준 시간대. JVM 이 뜰 때 읽음
+ENV TZ=Asia/Seoul
+
 COPY --from=builder /app/build/libs/*.jar app.jar
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh

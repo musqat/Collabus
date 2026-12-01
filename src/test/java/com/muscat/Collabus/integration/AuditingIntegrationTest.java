@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * BaseEntity 의 감사 필드가 실제로 채워지는지 확인한다.
- * 감사 값은 Spring Data 가 리플렉션으로 주입하므로 setter 유무와 무관해야 한다.
+ * 감사 값은 setter 없이 Spring Data 가 리플렉션으로 주입
  */
 @SpringBootTest
 @Transactional
@@ -106,7 +106,7 @@ class AuditingIntegrationTest {
     entityManager.flush();
 
     assertThat(saved.getUpdatedAt()).isAfter(firstUpdatedAt);
-    // 생성 시각은 그대로여야 한다
+    // 생성 시각은 그대로
     assertThat(saved.getCreatedAt()).isBefore(saved.getUpdatedAt());
   }
 }
