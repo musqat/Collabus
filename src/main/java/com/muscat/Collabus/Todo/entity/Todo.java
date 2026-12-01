@@ -62,8 +62,11 @@ public class Todo extends BaseEntity {
         return status != TodoStatus.IN_PROGRESS;
     }
 
-    // 담당자가 작업을 끝내고 검수를 요청한다.
+    // 담당자의 검수 요청. 진행 중일 때만 가능
     public void requestReview() {
+        if (this.status != TodoStatus.IN_PROGRESS) {
+            throw new BusinessException(TodoResponse.NEED_IN_PROGRESS_STATUS);
+        }
         this.doneAt = LocalDateTime.now();
         this.status = TodoStatus.WAITING_REVIEW;
     }

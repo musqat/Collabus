@@ -31,6 +31,7 @@ import com.muscat.Collabus.Workspace.entity.Workspace;
 import com.muscat.Collabus.common.dto.PageResponseDto;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.enums.response.CommonResponse;
+import com.muscat.Collabus.enums.response.TodoResponse;
 import com.muscat.Collabus.common.util.EntityFinderUtil;
 import com.muscat.Collabus.common.util.ParticipantUtil;
 import com.muscat.Collabus.common.util.TaskAuthorityUtil;
@@ -460,6 +461,31 @@ class TodoServiceImplTest {
                 .isInstanceOf(BusinessException.class);
 
         verify(todoRepository, times(0)).save(any(Todo.class));
+    }
+
+    @Test
+    @DisplayName("검수 대기 중인 Todo 는 다시 검수를 요청할 수 없다")
+    void completeOwnTodo_Fail_WaitingReview() {
+        todo.requestReview();
+        when(finder.findTodoById(1L)).thenReturn(todo);
+
+        assertThatThrownBy(() -> todoService.completeOwnTodo(1L, 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("response").isEqualTo(TodoResponse.NEED_IN_PROGRESS_STATUS);
+        verify(notificationService, times(0)).createNotification(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("검수가 끝난 Todo 는 검수 대기로 되돌릴 수 없다")
+    void completeOwnTodo_Fail_Confirmed() {
+        todo.requestReview();
+        todo.confirm();
+        when(finder.findTodoById(1L)).thenReturn(todo);
+
+        assertThatThrownBy(() -> todoService.completeOwnTodo(1L, 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("response").isEqualTo(TodoResponse.NEED_IN_PROGRESS_STATUS);
+        assertThat(todo.getStatus()).isEqualTo(TodoStatus.CONFIRMED);
     }
 
     @Test
