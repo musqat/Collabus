@@ -13,6 +13,7 @@ import { useAuthStore } from '../store/authStore';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import TaskCard from '../components/Task/TaskCard';
 import { EmptyState } from '../components/LoadingState';
+import { keywordNotice, resultNotice } from '../utils/inviteSearch';
 import { useQuery } from '@tanstack/react-query';
 
 const TASK_SORT_OPTIONS = [
@@ -55,6 +56,7 @@ export default function WorkspaceDetail() {
 
   const [searchKeyword, setSearchKeyword] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+  const [searchNotice, setSearchNotice] = useState(null);
   const [selectedInvitee, setSelectedInvitee] = useState(null);
   const [showWorkspaceEditModal, setShowWorkspaceEditModal] = useState(false);
   const [editingWorkspace, setEditingWorkspace] = useState(null);
@@ -112,9 +114,16 @@ export default function WorkspaceDetail() {
   };
 
   const handleSearch = () => {
-    // 서버가 두 글자 미만을 거부한다
-    if (searchKeyword.trim().length < 2) return;
-    search(searchKeyword, setSearchResults);
+    const notice = keywordNotice(searchKeyword);
+    setSearchNotice(notice);
+    if (notice) {
+      setSearchResults([]);
+      return;
+    }
+    search(searchKeyword, (results) => {
+      setSearchResults(results);
+      setSearchNotice(resultNotice(results));
+    });
   };
 
   const handleInvite = async () => {
@@ -128,6 +137,7 @@ export default function WorkspaceDetail() {
         setShowInviteModal(false);
         setSearchKeyword('');
         setSearchResults([]);
+        setSearchNotice(null);
         setSelectedInvitee(null);
       },
     });
@@ -615,6 +625,7 @@ export default function WorkspaceDetail() {
                   setShowInviteModal(false);
                   setSearchKeyword('');
                   setSearchResults([]);
+                  setSearchNotice(null);
                   setSelectedInvitee(null);
                 }}
                 className="text-gray-400 hover:text-gray-600 text-2xl leading-none"
@@ -635,7 +646,7 @@ export default function WorkspaceDetail() {
                     onChange={(e) => setSearchKeyword(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
                     className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                    placeholder="이메일 또는 닉네임으로 검색"
+                    placeholder="닉네임으로 검색"
                   />
                   <button
                     onClick={handleSearch}
@@ -675,6 +686,10 @@ export default function WorkspaceDetail() {
                 </div>
               )}
 
+              {searchNotice && (
+                <p className="text-sm text-gray-500">{searchNotice}</p>
+              )}
+
               <div className="flex gap-3 pt-4">
                 <button
                   onClick={handleInvite}
@@ -687,6 +702,7 @@ export default function WorkspaceDetail() {
                     setShowInviteModal(false);
                     setSearchKeyword('');
                     setSearchResults([]);
+                    setSearchNotice(null);
                     setSelectedInvitee(null);
                   }}
                   className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-medium"
