@@ -15,6 +15,7 @@ public enum TodoResponse implements BaseResponseEnum {
   COMMENT_NOT_FOUND("404", "해당 코멘트를 찾을 수 없습니다."),
   NEED_BEFORE_TASK_DUE_DATE("400", "Todo의 마감일은 Task의 마감일보다 이전으로 설정해야합니다."),
   NEED_WAITING_REVIEW_STATUS("400", "WAITING_REVIEW 때만 완료할 수 있습니다."),
+  NEED_IN_PROGRESS_STATUS("400", "진행 중인 Todo 만 검수를 요청할 수 있습니다."),
   ONLY_ASSIGNEE_CAN_COMPLETE("400", "Todo를 담당자만 완료처리를 할 수 있습니다,."),
   NEED_AFTER_NOW_DATE("400", "마감일은 현재 시간 이후로 설정 해야 합니다."),
   ALREADY_ASSIGNED_TO_USER("409", "이미 해당 사용자에게 할당되어 있습니다."),

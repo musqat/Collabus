@@ -1,12 +1,9 @@
 package com.muscat.Collabus.User.service.impl;
 
 import java.util.UUID;
-import com.muscat.Collabus.enums.role.WorkspaceRole;
 import com.muscat.Collabus.WorkspaceUser.service.WorkspaceUserService;
 import com.muscat.Collabus.WorkspaceUser.repository.WorkspaceUserRepository;
 import com.muscat.Collabus.WorkspaceUser.repository.WorkspaceInviteRepository;
-import com.muscat.Collabus.Task.repository.TaskRepository;
-import com.muscat.Collabus.Task.entity.Task;
 import com.muscat.Collabus.Notification.repository.NotificationRepository;
 import org.springframework.data.domain.Pageable;
 import com.muscat.Collabus.common.util.SortGuard;
@@ -45,7 +42,6 @@ public class UserServiceImpl implements UserService {
     private final SortGuard sortGuard;
     private final WorkspaceUserRepository workspaceUserRepository;
     private final WorkspaceUserService workspaceUserService;
-    private final TaskRepository taskRepository;
     private final NotificationRepository notificationRepository;
     private final WorkspaceInviteRepository inviteRepository;
     private final UserRepository userRepository;
@@ -155,7 +151,6 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new BusinessException(CommonResponse.RESOURCE_NOT_FOUND));
 
         leaveAllWorkspaces(user.getId());
-        handOverManagedTasks(user.getId());
         notificationRepository.deleteByUser_Id(user.getId());
         inviteRepository.deleteByInviteeIdOrInviterId(user.getId(), user.getId());
         // 이메일을 바꾸기 전에 모든 기기의 세션 종료
@@ -178,19 +173,6 @@ public class UserServiceImpl implements UserService {
                 .map(member -> member.getId().getWorkspaceId())
                 .toList()
                 .forEach(workspaceId -> workspaceUserService.leaveWorkspace(workspaceId, userId));
-    }
-
-    /**
-     * 맡고 있던 Task 의 매니저를 워크스페이스 MASTER 에게 넘긴다.
-     * 매니저가 비면 그 Task 는 아무도 수정하거나 지울 수 없다.
-     */
-    private void handOverManagedTasks(Long userId) {
-        for (Task task : taskRepository.findAllByTaskManager_Id(userId)) {
-            workspaceUserRepository
-                    .findFirstById_WorkspaceIdAndRole(
-                            task.getWorkspace().getId(), WorkspaceRole.MASTER)
-                    .ifPresent(master -> task.changeManager(master.getUser()));
-        }
     }
 
     @Override

@@ -38,6 +38,7 @@ import com.muscat.Collabus.enums.response.TaskResponse;
 import com.muscat.Collabus.enums.role.TaskRole;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
@@ -165,6 +166,9 @@ public class TaskServiceImpl implements TaskService {
         Task task = finder.findTaskById(taskId);
         taskAuthorityUtil.validateCanManageTask(task, userId);
         VersionGuard.requireSame(task.getVersion(), dto.getVersion());
+        if (!dto.getDueDate().equals(task.getDueDate())) {
+            validateNewDueDate(task, dto.getDueDate());
+        }
 
         task.update(dto.getTitle(), dto.getDescription(), dto.getDueDate());
         // 올라간 버전을 응답에 담기 위한 반영
@@ -286,5 +290,17 @@ public class TaskServiceImpl implements TaskService {
     public TodoProgressDto getTaskProgress(Long taskId, Long requesterId) {
         taskAuthorityUtil.requireViewableTask(taskId, requesterId);
         return countProgress(TodoSpecifications.inTask(taskId));
+    }
+
+    // 바꾼 마감일이 오늘 이후이고 딸린 Todo 마감일보다 이르지 않은지 확인
+    private void validateNewDueDate(Task task, LocalDate dueDate) {
+        if (dueDate.isBefore(LocalDate.now())) {
+            throw new BusinessException(TaskResponse.NEED_AFTER_NOW_DATE);
+        }
+        todoRepository.findFirstByTask_IdOrderByDueDateDesc(task.getId())
+                .filter(latest -> dueDate.isBefore(latest.getDueDate()))
+                .ifPresent(latest -> {
+                    throw new BusinessException(TaskResponse.NEED_AFTER_TODO_DUE_DATE);
+                });
     }
 }

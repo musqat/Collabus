@@ -31,6 +31,7 @@ import com.muscat.Collabus.Workspace.entity.Workspace;
 import com.muscat.Collabus.common.dto.PageResponseDto;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.enums.response.CommonResponse;
+import com.muscat.Collabus.enums.response.TodoResponse;
 import com.muscat.Collabus.common.util.EntityFinderUtil;
 import com.muscat.Collabus.common.util.ParticipantUtil;
 import com.muscat.Collabus.common.util.TaskAuthorityUtil;
@@ -279,6 +280,51 @@ class TodoServiceImplTest {
         verify(todoMapper, times(0)).updateFromDto(any(), any());
     }
 
+    private TodoUpdateRequestDto updateDue(LocalDate dueDate) {
+        return TodoUpdateRequestDto.builder()
+                .title("Test Todo")
+                .dueDate(dueDate)
+                .version(3L)
+                .build();
+    }
+
+    @Test
+    @DisplayName("Todo 수정 실패 - 마감일이 Task 마감일보다 늦음")
+    void updateTodo_Fail_AfterTaskDueDate() {
+        when(finder.findTodoById(1L)).thenReturn(todo);
+        when(taskAuthorityUtil.canManageTask(task, 1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> todoService.updateTodo(1L, updateDue(task.getDueDate().plusDays(1)), 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("response").isEqualTo(TodoResponse.NEED_BEFORE_TASK_DUE_DATE);
+        verify(todoMapper, times(0)).updateFromDto(any(), any());
+    }
+
+    @Test
+    @DisplayName("Todo 수정 실패 - 마감일을 지난 날로 바꿈")
+    void updateTodo_Fail_MovedToPast() {
+        when(finder.findTodoById(1L)).thenReturn(todo);
+        when(taskAuthorityUtil.canManageTask(task, 1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> todoService.updateTodo(1L, updateDue(LocalDate.now().minusDays(1)), 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("response").isEqualTo(TodoResponse.NEED_AFTER_NOW_DATE);
+        verify(todoMapper, times(0)).updateFromDto(any(), any());
+    }
+
+    @Test
+    @DisplayName("Todo 수정 성공 - 이미 지난 마감일은 그대로 두면 통과")
+    void updateTodo_KeepsPastDueDate() {
+        LocalDate past = LocalDate.now().minusDays(3);
+        todo.updateContent(todo.getTitle(), todo.getDescription(), past);
+        when(finder.findTodoById(1L)).thenReturn(todo);
+        when(taskAuthorityUtil.canManageTask(task, 1L)).thenReturn(true);
+
+        todoService.updateTodo(1L, updateDue(past), 1L);
+
+        verify(todoMapper, times(1)).updateFromDto(any(), any());
+    }
+
     @Test
     @DisplayName("Todo 수정 실패 - Manager 권한 없음")
     void updateTodo_Fail_NotManager() {
@@ -460,6 +506,31 @@ class TodoServiceImplTest {
                 .isInstanceOf(BusinessException.class);
 
         verify(todoRepository, times(0)).save(any(Todo.class));
+    }
+
+    @Test
+    @DisplayName("검수 대기 중인 Todo 는 다시 검수를 요청할 수 없다")
+    void completeOwnTodo_Fail_WaitingReview() {
+        todo.requestReview();
+        when(finder.findTodoById(1L)).thenReturn(todo);
+
+        assertThatThrownBy(() -> todoService.completeOwnTodo(1L, 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("response").isEqualTo(TodoResponse.NEED_IN_PROGRESS_STATUS);
+        verify(notificationService, times(0)).createNotification(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("검수가 끝난 Todo 는 검수 대기로 되돌릴 수 없다")
+    void completeOwnTodo_Fail_Confirmed() {
+        todo.requestReview();
+        todo.confirm();
+        when(finder.findTodoById(1L)).thenReturn(todo);
+
+        assertThatThrownBy(() -> todoService.completeOwnTodo(1L, 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("response").isEqualTo(TodoResponse.NEED_IN_PROGRESS_STATUS);
+        assertThat(todo.getStatus()).isEqualTo(TodoStatus.CONFIRMED);
     }
 
     @Test

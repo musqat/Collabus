@@ -15,6 +15,7 @@ import com.muscat.Collabus.WorkspaceUser.entity.WorkspaceUser;
 import com.muscat.Collabus.WorkspaceUser.entity.WorkspaceUserPk;
 import com.muscat.Collabus.WorkspaceUser.mapper.WorkspaceUserMapper;
 import com.muscat.Collabus.WorkspaceUser.repository.WorkspaceUserRepository;
+import com.muscat.Collabus.WorkspaceUser.service.TaskHandOver;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.common.util.ParticipantUtil;
 import com.muscat.Collabus.common.util.SortGuard;
@@ -58,6 +59,9 @@ class WorkspaceUserServiceImplTest {
 
   @Mock
   private WorkspaceRepository workspaceRepository;
+
+  @Mock
+  private TaskHandOver taskHandOver;
 
   @InjectMocks
   private WorkspaceUserServiceImpl workspaceUserService;
@@ -148,6 +152,7 @@ class WorkspaceUserServiceImplTest {
     workspaceUserService.removeUser(WORKSPACE_ID, MEMBER_ID, MASTER_ID);
 
     verify(workspaceUserRepository, times(1)).delete(target);
+    verify(taskHandOver, times(1)).releaseTasks(WORKSPACE_ID, MEMBER_ID);
   }
 
   @Test
