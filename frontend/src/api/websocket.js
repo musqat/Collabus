@@ -27,7 +27,7 @@ class WebSocketClient {
       onConnect: () => {
         this.connected = true;
         const subscription = this.client.subscribe(
-          `/user/${userId}/queue/notifications`,
+          '/user/queue/notifications',
           (message) => {
             const notification = JSON.parse(message.body);
             if (onMessageCallback) onMessageCallback(notification);

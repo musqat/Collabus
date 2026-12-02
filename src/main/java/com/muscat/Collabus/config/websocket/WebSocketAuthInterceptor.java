@@ -50,11 +50,22 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         }
 
         CustomUserDetails userDetails = CustomUserDetails.from(jwtUtil.parseClaims(token));
-        UsernamePasswordAuthenticationToken authentication =
-                new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
 
-        accessor.setUser(authentication);
+        accessor.setUser(new StompAuthentication(userDetails));
         log.info("[WebSocket] '{}' 인증 완료, 실시간 연결을 시작합니다.", userDetails.getUsername());
         return message;
+    }
+
+    // 사용자별 전송 대상 이름이 사용자 ID 인 인증 주체
+    static final class StompAuthentication extends UsernamePasswordAuthenticationToken {
+
+        StompAuthentication(CustomUserDetails userDetails) {
+            super(userDetails, null, userDetails.getAuthorities());
+        }
+
+        @Override
+        public String getName() {
+            return String.valueOf(((CustomUserDetails) getPrincipal()).getUserId());
+        }
     }
 }

@@ -160,6 +160,14 @@ class WebSocketAuthInterceptorTest {
   }
 
   @Test
+  @DisplayName("사용자별 전송 대상 이름은 사용자 ID")
+  void validToken_NamedByUserId() {
+    Message<?> result = interceptor.preSend(connectMessage("Bearer " + TOKEN), channel);
+
+    assertThat(StompHeaderAccessor.wrap(result).getUser().getName()).isEqualTo("1");
+  }
+
+  @Test
   @DisplayName("유효한 토큰이면 예외를 내지 않는다")
   void validToken_NoException() {
     assertThatCode(() -> interceptor.preSend(connectMessage("Bearer " + TOKEN), channel))
