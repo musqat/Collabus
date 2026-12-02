@@ -3,6 +3,9 @@ server:
   shutdown: graceful
 
 spring:
+  config:
+    # 운영 지표 · 헬스체크 설정, 테스트도 같은 파일을 읽음
+    import: classpath:management.yml
   lifecycle:
     # 종료 대기 상한
     timeout-per-shutdown-phase: 20s
@@ -95,13 +98,3 @@ springdoc:
     enabled: ${SWAGGER_ENABLED:true}
   swagger-ui:
     enabled: ${SWAGGER_ENABLED:true}
-
-management:
-  endpoints:
-    web:
-      exposure:
-        # 헬스체크
-        include: health
-  endpoint:
-    health:
-      show-details: never
