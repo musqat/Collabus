@@ -53,6 +53,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import com.muscat.Collabus.Task.service.TaskHistoryRecorder;
 import org.mockito.InjectMocks;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
@@ -108,6 +109,9 @@ class TaskServiceImplTest {
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private TaskHistoryRecorder historyRecorder;
 
     @InjectMocks
     private TaskServiceImpl taskService;

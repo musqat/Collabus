@@ -246,6 +246,43 @@ class TaskPermissionIntegrationTest {
         .andExpect(status().is(expectedStatus));
   }
 
+  @ParameterizedTest(name = "{0} 가 변경 이력을 보면 {1}")
+  @CsvSource({
+      "MASTER, 200",
+      "MANAGER, 200",
+      "PARTICIPANT, 200",
+      "MEMBER, 403",
+      "OUTSIDER, 403",
+  })
+  @DisplayName("변경 이력은 Task 를 볼 수 있는 사람에게만 열린다")
+  void getHistories(Actor actor, int expectedStatus) throws Exception {
+    mockMvc.perform(get("/api/tasks/" + task.getId() + "/histories")
+            .header("Authorization", bearer(actor)))
+        .andExpect(status().is(expectedStatus));
+  }
+
+  @Test
+  @DisplayName("변경 이력은 최근 것부터 바꾼 사람 이름과 함께 나온다")
+  void historiesNewestFirst() throws Exception {
+    mockMvc.perform(post("/api/tasks/" + task.getId() + "/members")
+            .param("targetUserId", String.valueOf(users.get(Actor.MEMBER).getId()))
+            .header("Authorization", bearer(Actor.MASTER)))
+        .andExpect(status().isOk());
+    mockMvc.perform(delete("/api/tasks/" + task.getId() + "/members/"
+            + users.get(Actor.MEMBER).getId())
+            .header("Authorization", bearer(Actor.MASTER)))
+        .andExpect(status().isOk());
+
+    mockMvc.perform(get("/api/tasks/" + task.getId() + "/histories")
+            .header("Authorization", bearer(Actor.PARTICIPANT)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.content.length()").value(2))
+        .andExpect(jsonPath("$.data.content[0].type").value("MEMBER_REMOVED"))
+        .andExpect(jsonPath("$.data.content[0].target").value("member#1003"))
+        .andExpect(jsonPath("$.data.content[0].actorDisplayName").value("master#1000"))
+        .andExpect(jsonPath("$.data.content[1].type").value("MEMBER_ADDED"));
+  }
+
   @ParameterizedTest(name = "{0} 가 댓글을 쓰면 {1}")
   @CsvSource({
       "MASTER, 200",

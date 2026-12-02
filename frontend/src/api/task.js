@@ -53,6 +53,14 @@ export const taskAPI = {
     return data;
   },
 
+  // Task 변경 이력. 최근 것부터 content 와 page, totalPages 를 넘긴다
+  getHistories: async (taskId, { page = 0, size = 20 } = {}) => {
+    const { data } = await apiClient.get(`/tasks/${taskId}/histories`, {
+      params: { page, size }
+    });
+    return data;
+  },
+
   // Task 참여자 목록. content 와 함께 page, totalPages 를 그대로 넘긴다
   getMembers: async (taskId, { page = 0, size = 20 } = {}) => {
     const { data } = await apiClient.get(`/tasks/${taskId}/members`, {

@@ -82,6 +82,22 @@ export const useTaskMembers = (taskId, { page = 0, size = 20 } = {}) => {
   };
 };
 
+// Task 변경 이력. page 로 페이지를 넘긴다
+export const useTaskHistories = (taskId, { page = 0, size = 20, enabled = true } = {}) => {
+  const { data, isLoading } = useQuery({
+    queryKey: ['task-histories', taskId, page, size],
+    queryFn: () => taskAPI.getHistories(taskId, { page, size }),
+    enabled: !!taskId && enabled,
+    placeholderData: keepPreviousData,
+  });
+
+  return {
+    histories: data?.content ?? [],
+    totalPages: data?.totalPages ?? 0,
+    isLoading,
+  };
+};
+
 // Task 의 Todo 를 상태별로 센 값을 받는다
 export const useTaskProgress = (taskId) => {
   const { data } = useQuery({

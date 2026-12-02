@@ -156,6 +156,20 @@ class FlywayMigrationIntegrationTest {
   }
 
   @Test
+  @DisplayName("V10 이후 Task 를 지우면 변경 이력도 지워지고 계정이 지워지면 행위자만 비운다")
+  void taskHistoryDeleteRules() throws Exception {
+    List<String> rules = query("""
+        SELECT CONCAT(CONSTRAINT_NAME, ':', DELETE_RULE) AS rule
+        FROM information_schema.REFERENTIAL_CONSTRAINTS
+        WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'task_histories'
+        """, "rule");
+
+    assertThat(rules).containsExactlyInAnyOrder(
+        "fk_task_histories_task:CASCADE",
+        "fk_task_histories_actor:SET NULL");
+  }
+
+  @Test
   @DisplayName("시드 데이터가 들어간다")
   void seedDataApplied() throws Exception {
     List<String> counts = query("SELECT COUNT(*) AS c FROM users", "c");

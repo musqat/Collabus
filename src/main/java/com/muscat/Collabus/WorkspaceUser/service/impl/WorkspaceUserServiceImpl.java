@@ -84,7 +84,7 @@ public class WorkspaceUserServiceImpl implements WorkspaceUserService {
 
         WorkspaceUser user = getWorkspaceUserOrThrow(workspaceId, userId);
         workspaceUserRepository.delete(user);
-        taskHandOver.releaseTasks(workspaceId, userId);
+        taskHandOver.releaseTasks(workspaceId, userId, actorId);
     }
 
     @Override
@@ -112,7 +112,7 @@ public class WorkspaceUserServiceImpl implements WorkspaceUserService {
         }
 
         workspaceUserRepository.delete(user);
-        taskHandOver.releaseTasks(workspaceId, userId);
+        taskHandOver.releaseTasks(workspaceId, userId, userId);
     }
 
     private WorkspaceUser getWorkspaceUserOrThrow(Long workspaceId, Long userId) {

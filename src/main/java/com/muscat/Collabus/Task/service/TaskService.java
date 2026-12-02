@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import com.muscat.Collabus.Task.model.TaskRequestDto;
 import com.muscat.Collabus.Task.model.TaskResponseDto;
 import com.muscat.Collabus.Task.model.TaskUpdateRequestDto;
+import com.muscat.Collabus.Task.model.TaskHistoryDto;
 import com.muscat.Collabus.Task.model.TaskUserResponseDto;
 import com.muscat.Collabus.Task.model.TodoProgressDto;
 
@@ -41,6 +42,10 @@ public interface TaskService {
 
     // Task 참여자 목록
     PageResponseDto<TaskUserResponseDto> getTaskMembers(Long taskId, Long requesterId,
+        Pageable pageable);
+
+    // Task 변경 이력, 최근 것부터
+    PageResponseDto<TaskHistoryDto> getTaskHistories(Long taskId, Long requesterId,
         Pageable pageable);
 
     // Task Manager 를 넘긴다. 기존 매니저는 NORMAL 로 내려간다
