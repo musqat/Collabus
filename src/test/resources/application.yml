@@ -1,5 +1,7 @@
 # 테스트 전용 설정. Flyway 없이 엔티티로 H2 스키마 생성
 spring:
+  config:
+    import: classpath:management.yml
   datasource:
     url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
@@ -27,3 +29,6 @@ jwt:
 # 테스트 환경의 IP 단위 제한 해제
 rate-limit:
   enabled: false
+
+# 테스트마다 빈 관리 포트
+MANAGEMENT_PORT: 0

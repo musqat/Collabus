@@ -69,7 +69,8 @@ public class SecurityConfig {
           }
           auth.requestMatchers(
                   "/ws/**",
-                  "/actuator/health"
+                  "/actuator/health",
+                  "/actuator/prometheus"
               ).permitAll()
               .requestMatchers(
                   "/api/users/login",

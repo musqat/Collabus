@@ -1,0 +1,18 @@
+management:
+  server:
+    # 지표 전용 포트, 외부에 열지 않음
+    port: ${MANAGEMENT_PORT:9091}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    tags:
+      application: collabus
+    distribution:
+      # 지연 분위수 계산용 히스토그램
+      percentiles-histogram:
+        http.server.requests: true

@@ -33,6 +33,7 @@
 | Database | MySQL 8.4 |
 | Cache | Redis 7 — Refresh Token · 로그인 실패 횟수 · 블랙리스트 |
 | Infra | Docker · Docker Compose · Nginx |
+| Monitoring | Micrometer · Prometheus (Fly 수집) · Grafana 대시보드 |
 
 <img src="docs/images/deployment.svg" width="100%" alt="배포 구조: 브라우저가 Vercel 에서 화면을 받고 Fly.io 의 Spring Boot 에 요청한다. 앱은 Aiven MySQL 과 Upstash Redis, Fly 볼륨을 쓴다"/>
 
@@ -104,6 +105,7 @@ FILE_UPLOAD_DIR=/data/uploads
 CLIENT_IP_HEADER=Fly-Client-IP  # 앞단 프록시가 덮어쓰는 접속 IP 헤더, 비우면 접속 주소
 RATE_LIMIT_ENABLED=true        # 로그인 · 회원가입 · 데모 생성 IP 단위 제한
 DEMO_SEED_LOGIN_ENABLED=false  # 공개 데모에서 시드 계정 로그인 차단
+MANAGEMENT_PORT=9091           # 운영 지표 전용 포트, 외부에 열지 않음
 ```
 
 </details>
@@ -146,6 +148,11 @@ DEMO_SEED_LOGIN_ENABLED=false  # 공개 데모에서 시드 계정 로그인 차
 - 만든 지 2시간이 지나면 워크스페이스 CASCADE 로 하위 데이터를 지우고 첨부파일 · 로그인 세션까지 정리한다. 서버가 일시 정지하므로 새 샌드박스를 만들 때와 깨어 있는 동안 10분마다 돈다.
 - 운영에서는 공유 시드 계정 로그인을 막아 한 방문자가 다음 방문자의 데모를 망가뜨리지 못한다.
 
+**운영 지표** — 지표는 외부에 열지 않는 관리 포트로만 낸다
+- `/actuator/prometheus` 는 관리 포트에만 있고 서비스 포트에는 헬스체크만 남는다. Fly 가 내부망으로 가져가 기본 제공 Grafana 에 쌓는다.
+- 대시보드 `ops/grafana/collabus-api.json` 은 요청 수 · 지연 분위수 · 5xx 비율 · 느린 API · DB 연결 풀 · Redis 지연 · 힙 · 실시간 전송 실패를 본다.
+- 커밋 뒤 실시간 전송이 실패하면 예외는 흡수하고 종류별 카운터로 센다.
+
 ---
 
 ## Security
@@ -168,7 +175,7 @@ DEMO_SEED_LOGIN_ENABLED=false  # 공개 데모에서 시드 계정 로그인 차
 
 ## 만들며 겪은 것
 
-동작하는 데까지 만들어놓고, 테스트를 71개에서 459개로 늘리며 코드를 처음부터 다시 읽었다.
+동작하는 데까지 만들어놓고, 테스트를 71개에서 464개로 늘리며 코드를 처음부터 다시 읽었다.
 그 과정에서 Todo 수정이 아예 안 되고 있었다는 것, 로그인이 실패 사유를 전부 "없는 이메일"
 로 뭉개고 있었다는 것, 계정 잠금이 남의 계정을 잠그는 데 쓰일 수 있다는 것을 찾았다.
 통과하고 있던 E2E 하나는 사실 조용히 건너뛰는 중이었다.
