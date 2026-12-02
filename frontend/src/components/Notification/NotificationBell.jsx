@@ -28,7 +28,7 @@ export default function NotificationBell() {
   const markAsReadMutation = useMutation({
     mutationFn: notificationAPI.markAsRead,
     onSuccess: () => {
-      queryClient.invalidateQueries(['notifications']);
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 
@@ -36,21 +36,21 @@ export default function NotificationBell() {
   const markAllAsReadMutation = useMutation({
     mutationFn: notificationAPI.markAllAsRead,
     onSuccess: () => {
-      queryClient.invalidateQueries(['notifications']);
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 
-  // WebSocket 연결
+  // 로그인한 동안 실시간 연결과 내 알림 구독
   useEffect(() => {
-    if (currentUser?.id) {
-      webSocketClient.connect(currentUser.id, (notification) => {
-        console.log('New notification received:', notification);
-        // 알림 데이터 갱신
-        queryClient.invalidateQueries(['notifications']);
-      });
-    }
+    if (!currentUser?.id) return undefined;
+
+    webSocketClient.connect();
+    const unsubscribe = webSocketClient.subscribe('/user/queue/notifications', () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    });
 
     return () => {
+      unsubscribe();
       webSocketClient.disconnect();
     };
   }, [currentUser, queryClient]);

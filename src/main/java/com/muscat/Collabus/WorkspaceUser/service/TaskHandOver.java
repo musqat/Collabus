@@ -7,10 +7,12 @@ import com.muscat.Collabus.Task.repository.TaskRepository;
 import com.muscat.Collabus.Task.repository.TaskUserRepository;
 import com.muscat.Collabus.Todo.repository.TodoRepository;
 import com.muscat.Collabus.User.entity.User;
+import com.muscat.Collabus.Workspace.event.BoardChangedEvent;
 import com.muscat.Collabus.WorkspaceUser.repository.WorkspaceUserRepository;
 import com.muscat.Collabus.enums.role.TaskRole;
 import com.muscat.Collabus.enums.role.WorkspaceRole;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,6 +26,7 @@ public class TaskHandOver {
   private final TaskUserRepository taskUserRepository;
   private final TodoRepository todoRepository;
   private final WorkspaceUserRepository workspaceUserRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
   // 매니저 자리는 MASTER 에게, Task 참여는 삭제, 담당 Todo 는 담당자 비움
   public void releaseTasks(Long workspaceId, Long leaverId) {
@@ -48,5 +51,6 @@ public class TaskHandOver {
 
     todoRepository.findAllByTask_Workspace_IdAndAssignee_Id(workspaceId, leaverId)
         .forEach(todo -> todo.assignTo(null));
+    eventPublisher.publishEvent(new BoardChangedEvent(workspaceId));
   }
 }

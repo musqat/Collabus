@@ -11,6 +11,7 @@ import Pagination from '../components/Pagination';
 import { useTodos } from '../hooks/useTodo';
 import { workspaceAPI } from '../api/workspace';
 import { useAuthStore } from '../store/authStore';
+import { useBoardUpdates } from '../hooks/useBoardUpdates';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 const TODO_SORT_OPTIONS = [
@@ -25,6 +26,7 @@ export default function TaskDetail() {
   const { taskId } = useParams();
   const navigate = useNavigate();
   const { task, isLoading: taskLoading, updateTask, addMember, removeMember } = useTask(taskId);
+  useBoardUpdates(task?.workspaceId);
   const [todoPage, setTodoPage] = usePageParam();
   const [todoSort, setTodoSort] = useSortParam(TODO_SORT_OPTIONS[0].value);
   const [todoSearchText, setTodoSearchText] = useState('');
