@@ -39,3 +39,8 @@ primary_region = "sin"
 [[vm]]
   size = "shared-cpu-1x"
   memory = "512mb"
+
+# Fly 가 내부망으로 가져가는 지표 주소
+[metrics]
+  port = 9091
+  path = "/actuator/prometheus"
