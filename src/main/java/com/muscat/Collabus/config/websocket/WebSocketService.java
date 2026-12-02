@@ -1,5 +1,6 @@
 package com.muscat.Collabus.config.websocket;
 
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,14 @@ public class WebSocketService {
         userId.toString(),
         "/queue/notifications",
         message
+    );
+  }
+
+  // 워크스페이스 구독자에게 Task · Todo 변경 알림
+  public void sendBoardChanged(Long workspaceId) {
+    messagingTemplate.convertAndSend(
+        WebSocketDestinations.workspaceTopic(workspaceId),
+        Map.of("workspaceId", workspaceId)
     );
   }
 }

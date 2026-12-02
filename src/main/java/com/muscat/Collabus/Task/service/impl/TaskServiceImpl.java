@@ -28,6 +28,7 @@ import com.muscat.Collabus.Task.repository.TaskUserRepository;
 import com.muscat.Collabus.Task.service.TaskService;
 import com.muscat.Collabus.User.entity.User;
 import com.muscat.Collabus.Workspace.entity.Workspace;
+import com.muscat.Collabus.Workspace.event.BoardChangedEvent;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.common.util.EntityFinderUtil;
 import com.muscat.Collabus.common.util.ParticipantUtil;
@@ -127,6 +128,7 @@ public class TaskServiceImpl implements TaskService {
                     NotificationType.TASK_ASSIGNED, message, task.getId());
         }
 
+        publishBoardChanged(task);
         return taskMapper.mapToDto(task);
     }
 
@@ -173,6 +175,7 @@ public class TaskServiceImpl implements TaskService {
         task.update(dto.getTitle(), dto.getDescription(), dto.getDueDate());
         // 올라간 버전을 응답에 담기 위한 반영
         taskRepository.flush();
+        publishBoardChanged(task);
         return taskMapper.mapToDto(task);
     }
 
@@ -189,6 +192,7 @@ public class TaskServiceImpl implements TaskService {
 
         taskRepository.delete(task);
         eventPublisher.publishEvent(new FilesDeletedEvent(fileUrls));
+        publishBoardChanged(task);
     }
 
     @Override
@@ -233,6 +237,7 @@ public class TaskServiceImpl implements TaskService {
             notificationService.createNotification(targetUserId,
                     NotificationType.TASK_ASSIGNED, message, taskId);
         }
+        publishBoardChanged(task);
     }
 
     @Transactional
@@ -250,6 +255,7 @@ public class TaskServiceImpl implements TaskService {
                 .orElseThrow(
                         () -> new BusinessException(TaskResponse.TASK_USER_NOT_FOUND));
         taskUserRepository.delete(taskUser);
+        publishBoardChanged(task);
     }
 
     @Transactional
@@ -275,6 +281,7 @@ public class TaskServiceImpl implements TaskService {
         task.changeManager(newManager);
         taskRepository.save(task);
         taskUserRepository.save(newManagerTaskUser);
+        publishBoardChanged(task);
     }
 
     @Override
@@ -290,6 +297,10 @@ public class TaskServiceImpl implements TaskService {
     public TodoProgressDto getTaskProgress(Long taskId, Long requesterId) {
         taskAuthorityUtil.requireViewableTask(taskId, requesterId);
         return countProgress(TodoSpecifications.inTask(taskId));
+    }
+
+    private void publishBoardChanged(Task task) {
+        eventPublisher.publishEvent(new BoardChangedEvent(task.getWorkspace().getId()));
     }
 
     // 바꾼 마감일이 오늘 이후이고 딸린 Todo 마감일보다 이르지 않은지 확인

@@ -16,6 +16,7 @@ import com.muscat.Collabus.Todo.repository.TodoFileRepository;
 import com.muscat.Collabus.Todo.repository.TodoRepository;
 import com.muscat.Collabus.Todo.service.TodoService;
 import com.muscat.Collabus.User.entity.User;
+import com.muscat.Collabus.Workspace.event.BoardChangedEvent;
 import com.muscat.Collabus.common.dto.PageResponseDto;
 import com.muscat.Collabus.common.exception.BusinessException;
 import com.muscat.Collabus.common.util.EntityFinderUtil;
@@ -82,6 +83,7 @@ public class TodoServiceImpl implements TodoService {
                     NotificationType.TASK_ASSIGNED, message, savedTodo.getId());
         }
 
+        publishBoardChanged(task);
         return todoMapper.mapToDto(savedTodo);
     }
 
@@ -98,6 +100,7 @@ public class TodoServiceImpl implements TodoService {
         todoMapper.updateFromDto(dto, todo);
         // 올라간 버전을 응답에 담기 위한 반영
         todoRepository.flush();
+        publishBoardChanged(todo.getTask());
         return todoMapper.mapToDto(todo);
     }
 
@@ -113,6 +116,7 @@ public class TodoServiceImpl implements TodoService {
 
         todoRepository.delete(todo);
         eventPublisher.publishEvent(new FilesDeletedEvent(fileUrls));
+        publishBoardChanged(todo.getTask());
     }
 
     @Override
@@ -164,6 +168,7 @@ public class TodoServiceImpl implements TodoService {
                 .filter(m -> !m.getUser().getId().equals(userId))
                 .forEach(m -> notificationService.createNotification(
                         m.getUser().getId(), NotificationType.TODO_REVIEW_REQUESTED, reviewMessage, todoId));
+        publishBoardChanged(task);
     }
 
     // WAITING_REVIEW 상태 검사는 Todo.confirm() 안에 있다
@@ -182,6 +187,7 @@ public class TodoServiceImpl implements TodoService {
                     NotificationType.TODO_COMPLETED, message, todoId);
         }
 
+        publishBoardChanged(todo.getTask());
         return todoMapper.mapToDto(todo);
     }
 
@@ -212,6 +218,11 @@ public class TodoServiceImpl implements TodoService {
             notificationService.createNotification(newAssigneeId,
                     NotificationType.TASK_ASSIGNED, message, todoId);
         }
+        publishBoardChanged(task);
+    }
+
+    private void publishBoardChanged(Task task) {
+        eventPublisher.publishEvent(new BoardChangedEvent(task.getWorkspace().getId()));
     }
 
     private void validateDueDate(LocalDate dueDate, Task task) {
