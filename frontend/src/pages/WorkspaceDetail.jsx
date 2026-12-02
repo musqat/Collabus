@@ -14,6 +14,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import TaskCard from '../components/Task/TaskCard';
 import { EmptyState } from '../components/LoadingState';
 import { keywordNotice, resultNotice } from '../utils/inviteSearch';
+import { useBoardUpdates } from '../hooks/useBoardUpdates';
 import { useQuery } from '@tanstack/react-query';
 
 const TASK_SORT_OPTIONS = [
@@ -42,6 +43,7 @@ export default function WorkspaceDetail() {
     createTask,
   } = useTasks(workspaceId, { page, keyword, sort });
   const { progress } = useWorkspaceProgress(workspaceId);
+  useBoardUpdates(workspaceId);
 
   const currentUser = useAuthStore((state) => state.user);
 

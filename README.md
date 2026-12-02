@@ -6,7 +6,7 @@
 
 워크스페이스에서 Task 를 나누고, Task 안의 Todo 를 담당자에게 맡겨
 `IN_PROGRESS → WAITING_REVIEW → CONFIRMED` 로 검수까지 끌고 갑니다.
-권한은 MASTER · MANAGER · MEMBER 세 단계이며, 상태가 바뀌면 WebSocket 으로 알림이 갑니다.
+권한은 MASTER · MANAGER · MEMBER 세 단계이며, 상태가 바뀌면 WebSocket 으로 알림이 가고, 같은 워크스페이스를 보는 화면은 새로고침 없이 갱신됩니다.
 
 ---
 
@@ -28,7 +28,7 @@
 
 | Layer | Stack |
 |-------|-------|
-| Backend | Java 21 · Spring Boot 3.5 · Spring Security · JWT · WebSocket (STOMP, 알림 푸시) |
+| Backend | Java 21 · Spring Boot 3.5 · Spring Security · JWT · WebSocket (STOMP, 알림 · 보드 갱신 푸시) |
 | Frontend | React 18 · Vite · React Router v7 · TanStack Query · Zustand · Tailwind CSS |
 | Database | MySQL 8.4 |
 | Cache | Redis 7 — Refresh Token · 로그인 실패 횟수 · 블랙리스트 |
@@ -120,11 +120,13 @@ DEMO_SEED_LOGIN_ENABLED=false  # 공개 데모에서 시드 계정 로그인 차
 - 대가는 호출을 빠뜨리면 뚫린다는 것. 서비스 8개에서 31곳을 부르는데 컴파일이 안 잡아준다.
 - 그래서 `TaskPermissionIntegrationTest` 45개가 역할 × 동작 조합을 표로 돌린다.
 
-**WebSocket 인증** — 알림 푸시 전용 단방향 채널. 동시 편집은 다루지 않는다.
+**WebSocket 인증 · 구독** — 알림과 보드 변경 신호를 보내는 단방향 채널. 동시 편집은 다루지 않는다.
 - SockJS 핸드셰이크가 `Authorization` 헤더를 못 실어서, STOMP CONNECT 프레임에서
   인증하는 `ChannelInterceptor` 직접 구현.
 - 로그아웃 블랙리스트를 여기서도 대조. HTTP 로 끊긴 토큰으로 WebSocket 만 사는 상태를 막는다.
-- `WebSocketAuthInterceptorTest` 8개가 검증 갈래를 고정.
+- `WebSocketAuthInterceptorTest` 9개가 검증 갈래를 고정.
+- 구독은 내 알림과 내가 속한 워크스페이스 주소만 허용. 보드 변경 신호에는 워크스페이스 ID 만 담고,
+  화면은 권한 검사를 거치는 API 로 다시 불러온다.
 
 **알림 발행은 커밋 이후**
 - `@TransactionalEventListener(AFTER_COMMIT)` 으로 발행. 롤백된 작업의 알림은 안 나간다.
@@ -158,7 +160,7 @@ DEMO_SEED_LOGIN_ENABLED=false  # 공개 데모에서 시드 계정 로그인 차
 | 컨테이너 | 백엔드 · 프런트 모두 root 가 아닌 사용자로 실행 |
 | 비밀번호 정책 | 8자 이상, 영문 + 숫자 필수 |
 | 비밀번호 변경 | 현재 비밀번호 확인 후 변경, 모든 기기의 세션 종료 |
-| WebSocket 인증 | STOMP CONNECT 프레임에서 JWT 검증 + 로그아웃 블랙리스트 대조 |
+| WebSocket 인증 | STOMP CONNECT 프레임에서 JWT 검증 + 로그아웃 블랙리스트 대조, 구독은 속한 워크스페이스만 |
 | 파일 접근 제어 | 업로드 · 목록 · 다운로드 모두 Task 를 볼 수 있는 사람만 허용, 수정 · 삭제는 업로더 본인만 |
 | 업로드 제한 | 확장자 허용 목록 + 파일당 10MB, 경로 탈출 차단 |
 
@@ -166,7 +168,7 @@ DEMO_SEED_LOGIN_ENABLED=false  # 공개 데모에서 시드 계정 로그인 차
 
 ## 만들며 겪은 것
 
-동작하는 데까지 만들어놓고, 테스트를 71개에서 449개로 늘리며 코드를 처음부터 다시 읽었다.
+동작하는 데까지 만들어놓고, 테스트를 71개에서 459개로 늘리며 코드를 처음부터 다시 읽었다.
 그 과정에서 Todo 수정이 아예 안 되고 있었다는 것, 로그인이 실패 사유를 전부 "없는 이메일"
 로 뭉개고 있었다는 것, 계정 잠금이 남의 계정을 잠그는 데 쓰일 수 있다는 것을 찾았다.
 통과하고 있던 E2E 하나는 사실 조용히 건너뛰는 중이었다.
