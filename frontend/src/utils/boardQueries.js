@@ -4,6 +4,7 @@ const BOARD_QUERY_ROOTS = new Set([
   'task',
   'task-members',
   'task-progress',
+  'task-histories',
   'workspace-progress',
   'todos',
   'todo',

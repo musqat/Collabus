@@ -7,6 +7,7 @@ describe('보드 변경 때 다시 불러올 쿼리', () => {
     expect(isBoardQuery(['task', '5'])).toBe(true);
     expect(isBoardQuery(['todos', '5', null, 0])).toBe(true);
     expect(isBoardQuery(['workspace-progress', '3'])).toBe(true);
+    expect(isBoardQuery(['task-histories', '5', 0, 20])).toBe(true);
   });
 
   it('알림 · 워크스페이스 목록 · 댓글은 그대로 둔다', () => {

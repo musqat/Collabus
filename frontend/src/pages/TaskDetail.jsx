@@ -8,6 +8,7 @@ import useSortParam from '../hooks/useSortParam';
 import useDebouncedValue from '../hooks/useDebouncedValue';
 import SortSelect from '../components/SortSelect';
 import Pagination from '../components/Pagination';
+import TaskHistoryList from '../components/Task/TaskHistoryList';
 import { useTodos } from '../hooks/useTodo';
 import { workspaceAPI } from '../api/workspace';
 import { useAuthStore } from '../store/authStore';
@@ -64,7 +65,7 @@ export default function TaskDetail() {
     totalPages: memberTotalPages,
   } = useTaskMembers(taskId, { page: memberPage });
 
-  const [activeTab, setActiveTab] = useState('todos'); // 'todos' or 'members'
+  const [activeTab, setActiveTab] = useState('todos'); // 'todos' · 'members' · 'history'
   const [showModal, setShowModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showTaskEditModal, setShowTaskEditModal] = useState(false);
@@ -331,6 +332,16 @@ export default function TaskDetail() {
               }`}
             >
               Members
+            </button>
+            <button
+              onClick={() => setActiveTab('history')}
+              className={`py-4 border-b-2 font-medium text-sm transition-colors ${
+                activeTab === 'history'
+                  ? 'border-brand-600 text-brand-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              변경 이력
             </button>
           </nav>
         </div>
@@ -616,6 +627,11 @@ export default function TaskDetail() {
 
               <Pagination page={memberPage} totalPages={memberTotalPages} onChange={setMemberPage} />
             </div>
+          </>
+        ) : activeTab === 'history' ? (
+          <>
+            <h2 className="text-2xl font-semibold text-gray-900 mb-6">변경 이력</h2>
+            <TaskHistoryList taskId={taskId} />
           </>
         ) : null}
       </div>
