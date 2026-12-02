@@ -152,7 +152,7 @@ class WorkspaceUserServiceImplTest {
     workspaceUserService.removeUser(WORKSPACE_ID, MEMBER_ID, MASTER_ID);
 
     verify(workspaceUserRepository, times(1)).delete(target);
-    verify(taskHandOver, times(1)).releaseTasks(WORKSPACE_ID, MEMBER_ID);
+    verify(taskHandOver, times(1)).releaseTasks(WORKSPACE_ID, MEMBER_ID, MASTER_ID);
   }
 
   @Test

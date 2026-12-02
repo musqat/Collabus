@@ -14,7 +14,9 @@ import com.muscat.Collabus.Todo.model.TodoResponseDto;
 import com.muscat.Collabus.Todo.event.FilesDeletedEvent;
 import com.muscat.Collabus.Todo.repository.TodoFileRepository;
 import com.muscat.Collabus.Todo.repository.TodoRepository;
+import com.muscat.Collabus.Task.service.TaskHistoryRecorder;
 import com.muscat.Collabus.Todo.service.TodoService;
+import com.muscat.Collabus.enums.TaskHistoryType;
 import com.muscat.Collabus.User.entity.User;
 import com.muscat.Collabus.Workspace.event.BoardChangedEvent;
 import com.muscat.Collabus.common.dto.PageResponseDto;
@@ -56,6 +58,7 @@ public class TodoServiceImpl implements TodoService {
     private final EntityFinderUtil finder;
     private final NotificationService notificationService;
     private final TaskUserRepository taskUserRepository;
+    private final TaskHistoryRecorder historyRecorder;
 
     @Override
     @Transactional
@@ -75,6 +78,7 @@ public class TodoServiceImpl implements TodoService {
         User assignee = finder.findUserById(assigneeId);
         Todo todo = todoMapper.mapToEntity(dto, task, assignee);
         Todo savedTodo = todoRepository.save(todo);
+        historyRecorder.record(task, creatorId, TaskHistoryType.TODO_CREATED, savedTodo.getTitle());
 
         // 담당자가 생성자와 다른 경우 알림 전송
         if (!assigneeId.equals(creatorId)) {
@@ -97,7 +101,13 @@ public class TodoServiceImpl implements TodoService {
             validateDueDate(dto.getDueDate(), todo.getTask());
         }
 
+        String beforeTitle = todo.getTitle();
+        LocalDate beforeDueDate = todo.getDueDate();
         todoMapper.updateFromDto(dto, todo);
+        historyRecorder.recordIfChanged(todo.getTask(), updaterId, TaskHistoryType.TODO_TITLE_CHANGED,
+                todo.getTitle(), beforeTitle, todo.getTitle());
+        historyRecorder.recordIfChanged(todo.getTask(), updaterId, TaskHistoryType.TODO_DUE_DATE_CHANGED,
+                todo.getTitle(), beforeDueDate, todo.getDueDate());
         // 올라간 버전을 응답에 담기 위한 반영
         todoRepository.flush();
         publishBoardChanged(todo.getTask());
@@ -115,6 +125,7 @@ public class TodoServiceImpl implements TodoService {
                 .stream().map(TodoFileRepository.FileLocation::getFileUrl).toList();
 
         todoRepository.delete(todo);
+        historyRecorder.record(todo.getTask(), userId, TaskHistoryType.TODO_DELETED, todo.getTitle());
         eventPublisher.publishEvent(new FilesDeletedEvent(fileUrls));
         publishBoardChanged(todo.getTask());
     }
@@ -160,6 +171,8 @@ public class TodoServiceImpl implements TodoService {
         validateAssignee(todo, userId);
 
         todo.requestReview();
+        historyRecorder.record(todo.getTask(), userId, TaskHistoryType.TODO_REVIEW_REQUESTED,
+                todo.getTitle());
 
         // Task 모든 MANAGER에게 검수 요청 알림 전송
         Task task = todo.getTask();
@@ -179,6 +192,8 @@ public class TodoServiceImpl implements TodoService {
         taskAuthorityUtil.validateTaskManager(todo.getTask(), taskManagerId);
 
         todo.confirm();
+        historyRecorder.record(todo.getTask(), taskManagerId, TaskHistoryType.TODO_CONFIRMED,
+                todo.getTitle());
 
         // 담당자에게 검수 완료 알림 전송
         if (todo.getAssignee() != null && !todo.getAssignee().getId().equals(taskManagerId)) {
@@ -210,6 +225,8 @@ public class TodoServiceImpl implements TodoService {
 
         User newAssignee = finder.findUserById(newAssigneeId);
 
+        historyRecorder.record(task, managerId, TaskHistoryType.TODO_ASSIGNEE_CHANGED, todo.getTitle(),
+                TaskHistoryRecorder.nameOf(todo.getAssignee()), TaskHistoryRecorder.nameOf(newAssignee));
         todo.assignTo(newAssignee);
 
         // 새로운 담당자에게 할당 알림 전송

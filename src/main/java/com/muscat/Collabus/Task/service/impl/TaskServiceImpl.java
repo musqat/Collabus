@@ -1,6 +1,7 @@
 package com.muscat.Collabus.Task.service.impl;
 
 import com.muscat.Collabus.common.util.VersionGuard;
+import java.util.Objects;
 import java.util.Set;
 import com.muscat.Collabus.common.dto.PageResponseDto;
 import org.springframework.data.domain.Pageable;
@@ -25,7 +26,9 @@ import com.muscat.Collabus.Task.model.TodoProgressDto;
 import com.muscat.Collabus.Todo.event.FilesDeletedEvent;
 import com.muscat.Collabus.Todo.repository.TodoFileRepository;
 import com.muscat.Collabus.Task.repository.TaskUserRepository;
+import com.muscat.Collabus.Task.service.TaskHistoryRecorder;
 import com.muscat.Collabus.Task.service.TaskService;
+import com.muscat.Collabus.enums.TaskHistoryType;
 import com.muscat.Collabus.User.entity.User;
 import com.muscat.Collabus.Workspace.entity.Workspace;
 import com.muscat.Collabus.Workspace.event.BoardChangedEvent;
@@ -68,6 +71,7 @@ public class TaskServiceImpl implements TaskService {
     private final EntityFinderUtil finder;
     private final NotificationService notificationService;
     private final ParticipantUtil participantUtil;
+    private final TaskHistoryRecorder historyRecorder;
 
     @Transactional
     @Override
@@ -172,7 +176,17 @@ public class TaskServiceImpl implements TaskService {
             validateNewDueDate(task, dto.getDueDate());
         }
 
+        String beforeTitle = task.getTitle();
+        String beforeDescription = task.getDescription();
+        LocalDate beforeDueDate = task.getDueDate();
         task.update(dto.getTitle(), dto.getDescription(), dto.getDueDate());
+        historyRecorder.recordIfChanged(task, userId, TaskHistoryType.TASK_TITLE_CHANGED, null,
+                beforeTitle, task.getTitle());
+        if (!Objects.equals(beforeDescription, task.getDescription())) {
+            historyRecorder.record(task, userId, TaskHistoryType.TASK_DESCRIPTION_CHANGED, null);
+        }
+        historyRecorder.recordIfChanged(task, userId, TaskHistoryType.TASK_DUE_DATE_CHANGED, null,
+                beforeDueDate, task.getDueDate());
         // 올라간 버전을 응답에 담기 위한 반영
         taskRepository.flush();
         publishBoardChanged(task);
@@ -230,6 +244,8 @@ public class TaskServiceImpl implements TaskService {
 
         taskUserRepository.save(new TaskUser(
                 new TaskUserPk(taskId, targetUserId), task, targetUser, TaskRole.NORMAL));
+        historyRecorder.record(task, requesterId, TaskHistoryType.MEMBER_ADDED,
+                TaskHistoryRecorder.nameOf(targetUser));
 
         // 할당된 사용자에게 알림 전송
         if (!targetUserId.equals(requesterId)) {
@@ -255,6 +271,8 @@ public class TaskServiceImpl implements TaskService {
                 .orElseThrow(
                         () -> new BusinessException(TaskResponse.TASK_USER_NOT_FOUND));
         taskUserRepository.delete(taskUser);
+        historyRecorder.record(task, requesterId, TaskHistoryType.MEMBER_REMOVED,
+                TaskHistoryRecorder.nameOf(taskUser.getUser()));
         publishBoardChanged(task);
     }
 
@@ -278,6 +296,8 @@ public class TaskServiceImpl implements TaskService {
                 });
 
         newManagerTaskUser.changeRole(TaskRole.MANAGER);
+        historyRecorder.recordIfChanged(task, requesterId, TaskHistoryType.TASK_MANAGER_CHANGED, null,
+                TaskHistoryRecorder.nameOf(task.getTaskManager()), TaskHistoryRecorder.nameOf(newManager));
         task.changeManager(newManager);
         taskRepository.save(task);
         taskUserRepository.save(newManagerTaskUser);
