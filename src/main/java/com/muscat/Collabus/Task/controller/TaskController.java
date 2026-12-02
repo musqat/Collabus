@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import com.muscat.Collabus.Task.model.TaskRequestDto;
 import com.muscat.Collabus.Task.model.TaskResponseDto;
 import com.muscat.Collabus.Task.model.TaskUpdateRequestDto;
+import com.muscat.Collabus.Task.model.TaskHistoryDto;
 import com.muscat.Collabus.Task.model.TaskUserResponseDto;
 import com.muscat.Collabus.Task.service.TaskService;
 import com.muscat.Collabus.common.dto.ErrorResponseDto;
@@ -215,6 +216,27 @@ public class TaskController {
                                                   @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
         return ResponseEntity.ok(new ResponseDto(CommonResponse.SUCCESS,
                 taskService.getTaskMembers(taskId, userDetails.getUserId(), pageable)));
+    }
+
+    @GetMapping("/{taskId}/histories")
+    @Operation(
+            summary = "Task 변경 이력 조회",
+            description = """
+                    - Task 를 볼 수 있는 사람만 조회
+                    - 최근 것부터, Task 수정 · 멤버 · 매니저 · Todo 생성 · 수정 · 담당 · 검수 · 삭제
+                    """,
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "성공",
+                            content = @Content(schema = @Schema(implementation = TaskHistoryDto.class))),
+                    @ApiResponse(responseCode = "403", description = "Task 를 볼 수 없음",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseDto.class)))
+            }
+    )
+    public ResponseEntity<ResponseDto> getHistories(@PathVariable Long taskId,
+                                                    @AuthenticationPrincipal CustomUserDetails userDetails,
+                                                    @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(new ResponseDto(CommonResponse.SUCCESS,
+                taskService.getTaskHistories(taskId, userDetails.getUserId(), pageable)));
     }
 
     @GetMapping("/{taskId}/progress")

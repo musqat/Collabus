@@ -14,7 +14,10 @@ import com.muscat.Collabus.Task.mapper.TaskUserMapper;
 import com.muscat.Collabus.Task.model.TaskRequestDto;
 import com.muscat.Collabus.Task.model.TaskResponseDto;
 import com.muscat.Collabus.Task.model.TaskUpdateRequestDto;
+import com.muscat.Collabus.Task.model.TaskHistoryDto;
 import com.muscat.Collabus.Task.model.TaskUserResponseDto;
+import com.muscat.Collabus.Task.repository.TaskHistoryRepository;
+import org.springframework.data.domain.PageRequest;
 import com.muscat.Collabus.Task.repository.TaskRepository;
 import com.muscat.Collabus.common.util.SortGuard;
 import com.muscat.Collabus.common.util.TaskSpecifications;
@@ -72,6 +75,7 @@ public class TaskServiceImpl implements TaskService {
     private final NotificationService notificationService;
     private final ParticipantUtil participantUtil;
     private final TaskHistoryRecorder historyRecorder;
+    private final TaskHistoryRepository taskHistoryRepository;
 
     @Transactional
     @Override
@@ -311,6 +315,17 @@ public class TaskServiceImpl implements TaskService {
         return PageResponseDto.of(
                 taskUserRepository.findAllByTask_Id(taskId, sortGuard.apply(pageable, TaskUser.class)),
                 taskUserMapper::mapToDto);
+    }
+
+    @Override
+    public PageResponseDto<TaskHistoryDto> getTaskHistories(Long taskId, Long requesterId,
+                                                            Pageable pageable) {
+        taskAuthorityUtil.requireViewableTask(taskId, requesterId);
+        // 정렬은 최근 순 고정
+        Pageable page = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+        return PageResponseDto.of(
+                taskHistoryRepository.findAllByTask_IdOrderByIdDesc(taskId, page),
+                TaskHistoryDto::from);
     }
 
     @Override

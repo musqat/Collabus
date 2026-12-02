@@ -2,6 +2,7 @@ package com.muscat.Collabus.Task.controller;
 
 import static com.muscat.Collabus.support.LoginUser.login;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -81,6 +82,16 @@ class TaskControllerTest {
         .andExpect(status().isOk());
 
     verify(taskService).assignUserToTask(1L, 9L, LoginUser.ID);
+  }
+
+  @Test
+  @DisplayName("변경 이력은 페이지 크기를 받아 넘긴다")
+  void histories() throws Exception {
+    mockMvc.perform(get("/api/tasks/1/histories").with(login()).param("size", "5"))
+        .andExpect(status().isOk());
+
+    verify(taskService).getTaskHistories(eq(1L), eq(LoginUser.ID),
+        argThat(page -> page.getPageSize() == 5));
   }
 
   @Test
