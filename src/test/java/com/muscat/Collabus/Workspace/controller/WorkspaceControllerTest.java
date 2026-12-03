@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -43,6 +44,29 @@ class WorkspaceControllerTest {
                 """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.message").value("workspaceName: 워크스페이스 이름은 필수입니다."));
+
+    verifyNoInteractions(workspaceService);
+  }
+
+  @Test
+  @DisplayName("지원하지 않는 메서드는 405 와 허용 메서드를 준다")
+  void unsupportedMethod() throws Exception {
+    mockMvc.perform(get("/api/workspaces").with(login()))
+        .andExpect(status().isMethodNotAllowed())
+        .andExpect(header().string("Allow", "POST"))
+        .andExpect(jsonPath("$.errorType").value("VALIDATION"));
+
+    verifyNoInteractions(workspaceService);
+  }
+
+  @Test
+  @DisplayName("JSON 이 아닌 본문은 415 를 준다")
+  void unsupportedMediaType() throws Exception {
+    mockMvc.perform(post("/api/workspaces").with(login())
+            .contentType(MediaType.TEXT_PLAIN)
+            .content("워크스페이스"))
+        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(jsonPath("$.errorType").value("VALIDATION"));
 
     verifyNoInteractions(workspaceService);
   }

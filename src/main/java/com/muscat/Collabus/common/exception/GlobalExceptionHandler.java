@@ -9,11 +9,15 @@ import com.muscat.Collabus.common.dto.ErrorResponseDto;
 import com.muscat.Collabus.enums.response.ErrorType;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -91,6 +95,26 @@ public class GlobalExceptionHandler {
       HttpServletRequest request) {
     return buildErrorResponse(HttpStatus.NOT_FOUND, "요청한 경로를 찾을 수 없습니다.",
         ErrorType.NOT_FOUND, request);
+  }
+
+  // 경로는 있지만 메서드가 다르면 405 와 허용 메서드
+  @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+  public ResponseEntity<ErrorResponseDto> handleMethodNotSupported(
+      HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+    ResponseEntity<ErrorResponseDto> response = buildErrorResponse(HttpStatus.METHOD_NOT_ALLOWED,
+        "지원하지 않는 요청 방식입니다: " + ex.getMethod(), ErrorType.VALIDATION, request);
+    HttpHeaders headers = new HttpHeaders();
+    headers.setAllow(ex.getSupportedHttpMethods() == null
+        ? Set.of() : ex.getSupportedHttpMethods());
+    return ResponseEntity.status(response.getStatusCode()).headers(headers).body(response.getBody());
+  }
+
+  // 받지 않는 본문 형식은 415
+  @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+  public ResponseEntity<ErrorResponseDto> handleMediaTypeNotSupported(
+      HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
+    return buildErrorResponse(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 본문 형식입니다.",
+        ErrorType.VALIDATION, request);
   }
 
   @ExceptionHandler(MaxUploadSizeExceededException.class)
