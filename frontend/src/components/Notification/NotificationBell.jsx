@@ -4,6 +4,7 @@ import { notificationAPI } from '../../api/notification';
 import { formatRelativeTime } from '../../utils/dateUtils';
 import { webSocketClient } from '../../api/websocket';
 import { useAuthStore } from '../../store/authStore';
+import { notificationPath } from '../../utils/notificationPath';
 
 export default function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
@@ -72,24 +73,9 @@ export default function NotificationBell() {
       markAsReadMutation.mutate(notification.id);
     }
 
-    // relatedEntityId에 따라 페이지 이동
-    if (notification.relatedEntityId) {
-      switch (notification.type) {
-        case 'TASK_ASSIGNED':
-        case 'TASK_DEADLINE_APPROACHING':
-          window.location.href = `/task/${notification.relatedEntityId}`;
-          break;
-        case 'TODO_COMPLETED':
-        case 'TODO_REVIEW_REQUESTED':
-        case 'COMMENT_ADDED':
-          window.location.href = `/todo/${notification.relatedEntityId}`;
-          break;
-        case 'WORKSPACE_INVITED':
-          window.location.href = `/workspace/${notification.relatedEntityId}`;
-          break;
-        default:
-          break;
-      }
+    const path = notificationPath(notification);
+    if (path) {
+      window.location.href = path;
     }
 
     setIsOpen(false);
@@ -98,6 +84,7 @@ export default function NotificationBell() {
   const getNotificationIcon = (type) => {
     switch (type) {
       case 'TASK_ASSIGNED':
+      case 'TODO_ASSIGNED':
         return (
           <div className="w-8 h-8 bg-brand-100 rounded-full flex items-center justify-center flex-shrink-0">
             <svg className="w-4 h-4 text-brand-600" fill="currentColor" viewBox="0 0 20 20">
@@ -130,7 +117,7 @@ export default function NotificationBell() {
             </svg>
           </div>
         );
-      case 'TASK_DEADLINE_APPROACHING':
+      case 'TODO_DEADLINE_APPROACHING':
         return (
           <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
             <svg className="w-4 h-4 text-red-600" fill="currentColor" viewBox="0 0 20 20">

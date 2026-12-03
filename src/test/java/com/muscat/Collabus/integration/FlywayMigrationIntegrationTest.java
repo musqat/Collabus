@@ -170,6 +170,19 @@ class FlywayMigrationIntegrationTest {
   }
 
   @Test
+  @DisplayName("V11 이후 알림 종류에 Todo 할당 · Todo 마감 임박이 있고 Task 마감 임박은 없다")
+  void notificationTypes() throws Exception {
+    List<String> types = query("""
+        SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notifications' AND COLUMN_NAME = 'type'
+        """, "COLUMN_TYPE");
+
+    assertThat(types.get(0))
+        .contains("'TODO_ASSIGNED'", "'TODO_DEADLINE_APPROACHING'")
+        .doesNotContain("'TASK_DEADLINE_APPROACHING'");
+  }
+
+  @Test
   @DisplayName("시드 데이터가 들어간다")
   void seedDataApplied() throws Exception {
     List<String> counts = query("SELECT COUNT(*) AS c FROM users", "c");

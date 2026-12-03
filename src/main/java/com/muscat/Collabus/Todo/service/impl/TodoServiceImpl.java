@@ -84,7 +84,7 @@ public class TodoServiceImpl implements TodoService {
         if (!assigneeId.equals(creatorId)) {
             String message = String.format("'%s' 할일이 새로 할당되었습니다.", todo.getTitle());
             notificationService.createNotification(assigneeId,
-                    NotificationType.TASK_ASSIGNED, message, savedTodo.getId());
+                    NotificationType.TODO_ASSIGNED, message, savedTodo.getId());
         }
 
         publishBoardChanged(task);
@@ -233,7 +233,7 @@ public class TodoServiceImpl implements TodoService {
         if (!newAssigneeId.equals(managerId)) {
             String message = String.format("'%s' 할일이 새로 할당되었습니다.", todo.getTitle());
             notificationService.createNotification(newAssigneeId,
-                    NotificationType.TASK_ASSIGNED, message, todoId);
+                    NotificationType.TODO_ASSIGNED, message, todoId);
         }
         publishBoardChanged(task);
     }

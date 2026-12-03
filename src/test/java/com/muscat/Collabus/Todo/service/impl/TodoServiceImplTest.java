@@ -30,6 +30,7 @@ import com.muscat.Collabus.User.entity.User;
 import com.muscat.Collabus.Workspace.entity.Workspace;
 import com.muscat.Collabus.common.dto.PageResponseDto;
 import com.muscat.Collabus.common.exception.BusinessException;
+import com.muscat.Collabus.enums.NotificationType;
 import com.muscat.Collabus.enums.response.CommonResponse;
 import com.muscat.Collabus.enums.response.TodoResponse;
 import com.muscat.Collabus.common.util.EntityFinderUtil;
@@ -695,7 +696,7 @@ class TodoServiceImplTest {
         todoService.createTodo(dto, 1L);
 
         verify(notificationService, times(1))
-                .createNotification(eq(9L), any(), anyString(), any());
+                .createNotification(eq(9L), eq(NotificationType.TODO_ASSIGNED), anyString(), any());
     }
 
     @Test
@@ -765,7 +766,7 @@ class TodoServiceImplTest {
         todoService.changeAssignee(1L, 9L, 1L);
 
         verify(notificationService, times(1))
-                .createNotification(eq(9L), any(), anyString(), eq(1L));
+                .createNotification(eq(9L), eq(NotificationType.TODO_ASSIGNED), anyString(), eq(1L));
     }
 
     @Test
