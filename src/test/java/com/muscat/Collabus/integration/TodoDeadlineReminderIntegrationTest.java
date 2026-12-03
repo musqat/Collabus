@@ -149,6 +149,18 @@ class TodoDeadlineReminderIntegrationTest {
   }
 
   @Test
+  @DisplayName("받은 알림을 지워도 다시 보내지 않는다")
+  void doesNotResendAfterNotificationDeleted() {
+    saveTodo("슬라이드", tomorrow, TodoStatus.IN_PROGRESS, assignee);
+    reminder.remindDueTomorrow();
+
+    notificationRepository.deleteAll(remindersOf(assignee));
+
+    assertThat(reminder.remindDueTomorrow()).isZero();
+    assertThat(remindersOf(assignee)).isEmpty();
+  }
+
+  @Test
   @DisplayName("담당자가 바뀌면 새 담당자도 한 번 받는다")
   void remindsNewAssignee() {
     Todo todo = saveTodo("슬라이드", tomorrow, TodoStatus.IN_PROGRESS, assignee);

@@ -1,6 +1,7 @@
 package com.muscat.Collabus.Notification.service;
 
-import com.muscat.Collabus.Notification.repository.NotificationRepository;
+import com.muscat.Collabus.Notification.entity.SentTodoDeadlineReminder;
+import com.muscat.Collabus.Notification.repository.SentTodoDeadlineReminderRepository;
 import com.muscat.Collabus.Todo.entity.Todo;
 import com.muscat.Collabus.Todo.repository.TodoRepository;
 import com.muscat.Collabus.enums.NotificationType;
@@ -23,7 +24,7 @@ public class TodoDeadlineReminder {
   private static final NotificationType TYPE = NotificationType.TODO_DEADLINE_APPROACHING;
 
   private final TodoRepository todoRepository;
-  private final NotificationRepository notificationRepository;
+  private final SentTodoDeadlineReminderRepository sentRepository;
   private final NotificationService notificationService;
 
   // 아직 받지 않은 담당자에게만 한 번, 보낸 개수 반환
@@ -36,19 +37,25 @@ public class TodoDeadlineReminder {
       return 0;
     }
 
-    Set<String> reminded = notificationRepository
-        .findAllByTypeAndRelatedEntityIdIn(TYPE, todos.stream().map(Todo::getId).toList())
+    Set<String> reminded = sentRepository
+        .findAllByTodo_IdIn(todos.stream().map(Todo::getId).toList())
         .stream()
-        .map(notification -> key(notification.getRelatedEntityId(), notification.getUser().getId()))
+        .map(sent -> key(sent.getTodo().getId(), sent.getUser().getId()))
         .collect(Collectors.toSet());
 
     List<Todo> targets = todos.stream()
         .filter(todo -> !reminded.contains(key(todo.getId(), todo.getAssignee().getId())))
         .toList();
-    targets.forEach(todo -> notificationService.createNotification(
-        todo.getAssignee().getId(), TYPE,
-        String.format("'%s' 할일 마감이 내일입니다.", todo.getTitle()),
-        todo.getId()));
+    targets.forEach(todo -> {
+      sentRepository.save(SentTodoDeadlineReminder.builder()
+          .todo(todo)
+          .user(todo.getAssignee())
+          .build());
+      notificationService.createNotification(
+          todo.getAssignee().getId(), TYPE,
+          String.format("'%s' 할일 마감이 내일입니다.", todo.getTitle()),
+          todo.getId());
+    });
     return targets.size();
   }
 

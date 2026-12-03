@@ -183,6 +183,27 @@ class FlywayMigrationIntegrationTest {
   }
 
   @Test
+  @DisplayName("V12 이후 마감 임박 알림을 보낸 기록은 Todo 와 담당자 한 쌍에 하나만 남고 Todo 나 계정을 지우면 함께 지워진다")
+  void sentTodoDeadlineReminderRules() throws Exception {
+    List<String> uniqueColumns = query("""
+        SELECT COLUMN_NAME FROM information_schema.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sent_todo_deadline_reminders'
+          AND INDEX_NAME = 'uk_sent_todo_deadline_reminders' AND NON_UNIQUE = 0
+        ORDER BY SEQ_IN_INDEX
+        """, "COLUMN_NAME");
+    List<String> rules = query("""
+        SELECT CONCAT(CONSTRAINT_NAME, ':', DELETE_RULE) AS rule
+        FROM information_schema.REFERENTIAL_CONSTRAINTS
+        WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'sent_todo_deadline_reminders'
+        """, "rule");
+
+    assertThat(uniqueColumns).containsExactly("todo_id", "user_id");
+    assertThat(rules).containsExactlyInAnyOrder(
+        "fk_sent_todo_deadline_reminders_todo:CASCADE",
+        "fk_sent_todo_deadline_reminders_user:CASCADE");
+  }
+
+  @Test
   @DisplayName("시드 데이터가 들어간다")
   void seedDataApplied() throws Exception {
     List<String> counts = query("SELECT COUNT(*) AS c FROM users", "c");
