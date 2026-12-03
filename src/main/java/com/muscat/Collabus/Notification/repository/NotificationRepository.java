@@ -1,7 +1,9 @@
 package com.muscat.Collabus.Notification.repository;
 
+import com.muscat.Collabus.enums.NotificationType;
 import com.muscat.Collabus.Notification.entity.Notification;
 import com.muscat.Collabus.User.entity.User;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,4 +34,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
   // 탈퇴 시 받은 알림을 지운다.
   void deleteByUser_Id(Long userId);
 
+  // 이 대상들에 나간 그 종류의 알림
+  List<Notification> findAllByTypeAndRelatedEntityIdIn(NotificationType type,
+      Collection<Long> relatedEntityIds);
 }
