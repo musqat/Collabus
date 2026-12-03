@@ -76,6 +76,16 @@ rate-limit:
   demo-per-hour: ${RATE_LIMIT_DEMO_PER_HOUR:10}
 
 # 공개 데모
+notification:
+  # 마감이 내일인 Todo 담당자 알림
+  deadline:
+    # 서버가 뜬 뒤 첫 실행까지
+    initial-delay: ${DEADLINE_REMINDER_INITIAL_DELAY:PT1M}
+    # 깨어 있는 동안 실행 간격
+    interval: ${DEADLINE_REMINDER_INTERVAL:PT10M}
+    # 이 시각 전에는 보내지 않음(서버 시간대 기준)
+    send-from: ${DEADLINE_REMINDER_SEND_FROM:09:00}
+
 demo:
   # 시드 데이터로 넣은 공유 계정 로그인 허용
   seed-login-enabled: ${DEMO_SEED_LOGIN_ENABLED:true}
