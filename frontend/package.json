@@ -16,8 +16,8 @@
   },
   "dependencies": {
     "@stomp/stompjs": "^7.5.0",
-    "@tanstack/react-query": "^5.108.4",
-    "axios": "^1.21.1",
+    "@tanstack/react-query": "^5.108.7",
+    "axios": "^1.22.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.7",
@@ -26,15 +26,15 @@
     "zustand": "^4.5.2"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.66.0",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.7.1",
     "axios-mock-adapter": "^2.1.0",
-    "jsdom": "^31.0.1",
-    "postcss": "^8.5.34",
+    "jsdom": "^31.2.0",
+    "postcss": "^8.5.35",
     "tailwindcss": "^3.4.19",
     "vite": "^5.2.8",
     "vitest": "^2.1.9"
